@@ -23,16 +23,16 @@ public sealed class ParadeDbVectorSearch<TRecord>(
 ) : IVectorSearchable<TRecord>
     where TRecord : class
 {
-    private readonly IQueryable<TRecord> _records =
-        records ?? throw new ArgumentNullException(nameof(records));
+    private readonly IQueryable<TRecord> _records = records
+        ?? throw new ArgumentNullException(nameof(records));
     private readonly string _embeddingProperty = !string.IsNullOrWhiteSpace(embeddingProperty)
         ? embeddingProperty
         : throw new ArgumentException(
             "An embedding property is required.",
             nameof(embeddingProperty)
         );
-    private readonly Expression<Func<TRecord, TRecord>> _withoutVectors =
-        withoutVectors ?? throw new ArgumentNullException(nameof(withoutVectors));
+    private readonly Expression<Func<TRecord, TRecord>> _withoutVectors = withoutVectors
+        ?? throw new ArgumentNullException(nameof(withoutVectors));
 
     /// <summary>Returns up to <paramref name="top"/> records ordered by decreasing cosine similarity.</summary>
     /// <param name="searchValue">
