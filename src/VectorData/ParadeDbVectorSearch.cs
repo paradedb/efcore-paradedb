@@ -23,8 +23,8 @@ public sealed class ParadeDbVectorSearch<TRecord>(
 ) : IVectorSearchable<TRecord>
     where TRecord : class
 {
-    private readonly IQueryable<TRecord> _records =
-        records ?? throw new ArgumentNullException(nameof(records));
+    private readonly IQueryable<TRecord> _records = records
+        ?? throw new ArgumentNullException(nameof(records));
     private readonly string _embeddingProperty = !string.IsNullOrWhiteSpace(embeddingProperty)
         ? embeddingProperty
         : throw new ArgumentException(
