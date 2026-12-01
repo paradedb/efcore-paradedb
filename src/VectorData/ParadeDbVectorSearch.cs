@@ -31,8 +31,8 @@ public sealed class ParadeDbVectorSearch<TRecord>(
             "An embedding property is required.",
             nameof(embeddingProperty)
         );
-    private readonly Expression<Func<TRecord, TRecord>> _withoutVectors =
-        withoutVectors ?? throw new ArgumentNullException(nameof(withoutVectors));
+    private readonly Expression<Func<TRecord, TRecord>> _withoutVectors = withoutVectors
+        ?? throw new ArgumentNullException(nameof(withoutVectors));
 
     /// <summary>Returns up to <paramref name="top"/> records ordered by decreasing cosine similarity.</summary>
     /// <param name="searchValue">
