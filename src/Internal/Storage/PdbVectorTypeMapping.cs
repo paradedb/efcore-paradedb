@@ -33,7 +33,13 @@ internal sealed class PdbVectorTypeMapping : RelationalTypeMapping
         new PdbVectorTypeMapping(parameters);
 
     protected override void ConfigureParameter(DbParameter parameter) =>
-        ((NpgsqlParameter)parameter).DataTypeName = StoreTypeNameBase;
+        ((NpgsqlParameter)parameter).DataTypeName = string.Equals(
+            StoreTypeNameBase,
+            "vector",
+            StringComparison.OrdinalIgnoreCase
+        )
+            ? "public.vector"
+            : StoreTypeNameBase;
 
     protected override string GenerateNonNullSqlLiteral(object value) =>
         $"'[{string.Join(",", ((float[])value).Select(v => v.ToString(CultureInfo.InvariantCulture)))}]'";

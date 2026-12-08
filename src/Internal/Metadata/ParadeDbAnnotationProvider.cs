@@ -135,7 +135,10 @@ internal sealed class ParadeDbAnnotationProvider : NpgsqlAnnotationProvider
                     : null;
             if (
                 opclass.StartsWith("pdb.", StringComparison.Ordinal)
-                && (storeType == "vector" || storeType?.StartsWith("vector(", StringComparison.Ordinal) == true)
+                && (
+                    storeType == "vector"
+                    || storeType?.StartsWith("vector(", StringComparison.Ordinal) == true
+                )
             )
             {
                 opclass = opclass[4..];

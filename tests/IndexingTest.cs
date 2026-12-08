@@ -447,7 +447,7 @@ public sealed class IndexingTest : TestBase
     {
         await using var context = DbFixture.CreateContext();
         await context.Database.OpenConnectionAsync();
-        var type = pgvector ? "vector" : "pdb.vector";
+        var type = pgvector ? "public.vector" : "pdb.vector";
         var createTable =
             $"CREATE TEMP TABLE indexing_items (id int PRIMARY KEY, description text, embedding_cosine {type}(64));";
         await context.Database.ExecuteSqlRawAsync(createTable);
@@ -463,8 +463,12 @@ public sealed class IndexingTest : TestBase
         other[1] = 1;
         command.CommandText =
             "INSERT INTO indexing_items VALUES (1, 'near', @nearest), (2, 'far', @other)";
-        command.Parameters.Add(new Npgsql.NpgsqlParameter("nearest", nearest) { DataTypeName = type });
-        command.Parameters.Add(new Npgsql.NpgsqlParameter("other", other) { DataTypeName = type });
+        command.Parameters.Add(
+            new Npgsql.NpgsqlParameter("nearest", nearest) { DataTypeName = type }
+        );
+        command.Parameters.Add(
+            new Npgsql.NpgsqlParameter("other", other) { DataTypeName = type }
+        );
         await command.ExecuteNonQueryAsync();
 
         const string query =
