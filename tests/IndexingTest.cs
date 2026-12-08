@@ -475,9 +475,7 @@ public sealed class IndexingTest : TestBase
         command.Parameters.Add(
             new Npgsql.NpgsqlParameter("nearest", nearest) { DataTypeName = type }
         );
-        command.Parameters.Add(
-            new Npgsql.NpgsqlParameter("other", other) { DataTypeName = type }
-        );
+        command.Parameters.Add(new Npgsql.NpgsqlParameter("other", other) { DataTypeName = type });
         await command.ExecuteNonQueryAsync();
 
         const string query =
