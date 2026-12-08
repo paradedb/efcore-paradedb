@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Npgsql;
 using ParadeDB.EntityFrameworkCore.Extensions;
+using ParadeDB.EntityFrameworkCore.Tests.Persistence;
 using Shouldly;
 
 namespace ParadeDB.EntityFrameworkCore.Tests;
@@ -186,7 +188,7 @@ public sealed class IndexingTest : TestBase
 
         sql.ShouldBe(
             """
-            CREATE INDEX indexing_items_idx ON "Items" USING paradedb ("Id", ("Description"::pdb.literal), ("Rating"::pdb.alias('rating_alias')), "EmbeddingL2" vector_l2_ops);
+            CREATE INDEX indexing_items_idx ON "Items" USING paradedb ("Id", ("Description"::pdb.literal), ("Rating"::pdb.alias('rating_alias')), "EmbeddingL2" pdb.vector_l2_ops);
 
             """
         );
@@ -365,7 +367,7 @@ public sealed class IndexingTest : TestBase
                 entity
                     .Property(e => e.EmbeddingL2)
                     .HasColumnName("embedding_l2")
-                    .HasColumnType("vector(3)");
+                    .HasColumnType("pdb.vector(3)");
                 entity
                     .Property(e => e.EmbeddingCosine)
                     .HasColumnName("embedding_cosine")
@@ -373,7 +375,7 @@ public sealed class IndexingTest : TestBase
                 entity
                     .Property(e => e.EmbeddingIp)
                     .HasColumnName("embedding_ip")
-                    .HasColumnType("vector(3)");
+                    .HasColumnType("pdb.vector(3)");
 
                 entity
                     .HasParadeDbIndex("indexing_items_idx", e => e.Id)
@@ -393,7 +395,7 @@ public sealed class IndexingTest : TestBase
         // ParadeDB takes one vector field for each index, so this statement does not run.
         sql.ShouldBe(
             """
-            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_l2 vector_l2_ops, embedding_cosine vector_cosine_ops, (embedding_ip) vector_ip_ops);
+            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_l2 pdb.vector_l2_ops, embedding_cosine vector_cosine_ops, (embedding_ip) pdb.vector_ip_ops);
 
             """
         );
@@ -402,6 +404,7 @@ public sealed class IndexingTest : TestBase
     private class VectorIndexOptionsContext(DbContextOptions options) : DbContext(options)
     {
         protected virtual bool Quantize => true;
+        protected virtual string VectorType => "pdb.vector(64)";
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -413,7 +416,7 @@ public sealed class IndexingTest : TestBase
                 entity
                     .Property(e => e.EmbeddingCosine)
                     .HasColumnName("embedding_cosine")
-                    .HasColumnType("vector(64)");
+                    .HasColumnType(VectorType);
 
                 var index = entity
                     .HasParadeDbIndex("indexing_items_idx", e => e.Id)
@@ -430,6 +433,98 @@ public sealed class IndexingTest : TestBase
                     index.HasVectorQuantization(0);
             });
         }
+    }
+
+    private sealed class PgVectorIndexOptionsContext(
+        DbContextOptions<PgVectorIndexOptionsContext> options
+    ) : VectorIndexOptionsContext(options)
+    {
+        protected override string VectorType => "vector(64)";
+    }
+
+    [Test]
+    public async Task ParadeDbIndex_NativeVectorTopK()
+    {
+        await using var context = DbFixture.CreateContext();
+        var name = $"native_vector_{Guid.NewGuid():N}";
+        var connectionString = DbFixture.GetIsolatedDatabaseConnectionString(name);
+        await context.Database.OpenConnectionAsync();
+        await using var admin = context.Database.GetDbConnection().CreateCommand();
+        admin.CommandText = $"CREATE DATABASE {name} TEMPLATE template0";
+        await admin.ExecuteNonQueryAsync();
+
+        try
+        {
+            await using (var connection = new NpgsqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var setup = connection.CreateCommand();
+                setup.CommandText = "CREATE EXTENSION pg_search";
+                await setup.ExecuteNonQueryAsync();
+                setup.CommandText = "SELECT 1 FROM pg_extension WHERE extname = 'vector'";
+                (await setup.ExecuteScalarAsync()).ShouldBeNull();
+            }
+
+            var options = new DbContextOptionsBuilder<TestDbContext>()
+                .UseNpgsql(connectionString, o => o.UseParadeDb())
+                .Options;
+            await using var isolated = new TestDbContext(options);
+            await isolated.Database.OpenConnectionAsync();
+            await VerifyVectorTopK(isolated, pgvector: false);
+        }
+        finally
+        {
+            admin.CommandText = $"DROP DATABASE {name}";
+            await admin.ExecuteNonQueryAsync();
+        }
+    }
+
+    [Test]
+    public async Task ParadeDbIndex_PgVectorTopK()
+    {
+        await using var context = DbFixture.CreateContext();
+        await context.Database.OpenConnectionAsync();
+        await VerifyVectorTopK(context, pgvector: true);
+    }
+
+    private async Task VerifyVectorTopK(TestDbContext context, bool pgvector)
+    {
+        var type = pgvector ? "public.vector" : "pdb.vector";
+        var createTable =
+            $"CREATE TEMP TABLE indexing_items (id int PRIMARY KEY, description text, embedding_cosine {type}(64));";
+        await context.Database.ExecuteSqlRawAsync(createTable);
+        var indexSql = pgvector
+            ? GenerateCreateIndexSql<PgVectorIndexOptionsContext, IndexingItem>()
+            : GenerateCreateIndexSql<VectorIndexOptionsContext, IndexingItem>();
+        await context.Database.ExecuteSqlRawAsync(indexSql);
+
+        await using var command = context.Database.GetDbConnection().CreateCommand();
+
+        var nearest = new float[64];
+        var other = new float[64];
+        nearest[0] = 1;
+        other[1] = 1;
+        command.CommandText =
+            "INSERT INTO indexing_items VALUES (1, 'near', @nearest), (2, 'far', @other)";
+        command.Parameters.Add(
+            new Npgsql.NpgsqlParameter("nearest", nearest) { DataTypeName = type }
+        );
+        command.Parameters.Add(new Npgsql.NpgsqlParameter("other", other) { DataTypeName = type });
+        await command.ExecuteNonQueryAsync();
+
+        const string query =
+            "SELECT id FROM indexing_items ORDER BY embedding_cosine <=> @nearest LIMIT 1";
+        command.CommandText = "EXPLAIN (COSTS OFF) " + query;
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            var plan = new List<string>();
+            while (await reader.ReadAsync())
+                plan.Add(reader.GetString(0));
+            string.Join("\n", plan).ShouldContain("TopKScanExecState");
+        }
+
+        command.CommandText = query;
+        (await command.ExecuteScalarAsync()).ShouldBe(1);
     }
 
     private sealed class UnquantizedVectorIndexOptionsContext(
@@ -449,7 +544,7 @@ public sealed class IndexingTest : TestBase
             CREATE TEMP TABLE indexing_items (
                 id int PRIMARY KEY,
                 description text,
-                embedding_cosine vector(64)
+                embedding_cosine pdb.vector(64)
             );
             """
         );
@@ -458,7 +553,7 @@ public sealed class IndexingTest : TestBase
 
         sql.ShouldBe(
             """
-            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_cosine vector_cosine_ops) WITH (training_sample_ratio = 0.05, target_leaf_size = 64, partition_by = 'id', target_segment_count = 8, quantization = '[1,4]');
+            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_cosine pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.05, target_leaf_size = 64, partition_by = 'id', target_segment_count = 8, quantization = '[1,4]');
 
             """
         );

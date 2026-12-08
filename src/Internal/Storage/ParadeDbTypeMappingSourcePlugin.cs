@@ -6,13 +6,16 @@ internal sealed class ParadeDbTypeMappingSourcePlugin : IRelationalTypeMappingSo
 {
     public RelationalTypeMapping? FindMapping(in RelationalTypeMappingInfo mappingInfo)
     {
+        var storeType = mappingInfo.StoreTypeNameBase;
         if (
-            !string.Equals(
-                mappingInfo.StoreTypeNameBase,
-                "vector",
-                StringComparison.OrdinalIgnoreCase
-            ) || (mappingInfo.ClrType is not null && mappingInfo.ClrType != typeof(float[]))
+            !string.Equals(storeType, "pdb.vector", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(storeType, "vector", StringComparison.OrdinalIgnoreCase)
         )
+        {
+            return null;
+        }
+
+        if (mappingInfo.ClrType is not null && mappingInfo.ClrType != typeof(float[]))
         {
             return null;
         }

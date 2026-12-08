@@ -2181,15 +2181,14 @@ public sealed class QueryTests : TestBase
     }
 
     [Test]
-    public async Task VectorSearch_WithMatchAllPredicate()
+    public async Task VectorSearch_WithoutSearchPredicate()
     {
         await using var context = DbFixture.CreateContext();
 
         float[] queryVector = [1, 0, 0, 0, 0, 0, 0, 0];
 
         var query = context
-            .MockItems.Where(m => EF.Functions.All(m.Id))
-            .OrderBy(m => EF.Functions.CosineDistance(m.Embedding, queryVector))
+            .MockItems.OrderBy(m => EF.Functions.CosineDistance(m.Embedding, queryVector))
             .Select(m => m.Id)
             .Take(2);
 
@@ -2198,7 +2197,6 @@ public sealed class QueryTests : TestBase
             -- @p='2'
             SELECT m."Id"
             FROM "MockItems" AS m
-            WHERE m."Id" @@@ pdb.all()
             ORDER BY m."Embedding" <=> @queryVector
             LIMIT @p
             """;
@@ -2214,8 +2212,7 @@ public sealed class QueryTests : TestBase
         var (seedId, queryVector) = await SeedItemAsync(context, "Sleek running shoes");
 
         var results = await context
-            .MockItems.Where(m => EF.Functions.All(m.Id))
-            .OrderBy(m => EF.Functions.CosineDistance(m.Embedding, queryVector))
+            .MockItems.OrderBy(m => EF.Functions.CosineDistance(m.Embedding, queryVector))
             .Select(m => m.Id)
             .Take(3)
             .ToListAsync();

@@ -4,13 +4,12 @@ The official [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/)
 
 ## Requirements & Compatibility
 
-| Component            | Supported                                                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| .NET                 | 10.0+                                                                                                                         |
-| EF Core              | 10.0+                                                                                                                         |
-| PostgreSQL           | 15+                                                                                                                           |
-| pgvector             | 0.7.0+ (provides vector types for ParadeDB’s [native vector search](https://www.paradedb.com/docs/reference/vector/overview)) |
-| ParadeDB / pg_search | 0.27.0+                                                                                                                       |
+| Component            | Supported |
+| -------------------- | --------- |
+| .NET                 | 10.0+     |
+| EF Core              | 10.0+     |
+| PostgreSQL           | 15+       |
+| ParadeDB / pg_search | 0.28.0+   |
 
 ## Contributing
 

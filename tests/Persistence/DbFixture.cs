@@ -12,6 +12,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
     private PostgreSqlContainer? _container;
     private readonly string _schemaName = $"paradedb_tests_{Guid.NewGuid():N}";
     private bool _schemaCreated;
+    private string _connectionString = null!;
 
     private DbContextOptions<TestDbContext> _options = null!;
 
@@ -23,7 +24,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
             _container = new PostgreSqlBuilder("postgres:18")
                 .WithImage(
                     Environment.GetEnvironmentVariable("PARADEDB_IMAGE")
-                        ?? $"paradedb/paradedb:{Environment.GetEnvironmentVariable("PARADEDB_VERSION") ?? "0.27.0"}-pg{Environment.GetEnvironmentVariable("PARADEDB_POSTGRES_VERSION") ?? "18"}"
+                        ?? $"paradedb/paradedb:{Environment.GetEnvironmentVariable("PARADEDB_VERSION") ?? "0.28.0"}-pg{Environment.GetEnvironmentVariable("PARADEDB_POSTGRES_VERSION") ?? "18"}"
                 )
                 .WithDatabase("pg_search_test")
                 .WithUsername("test")
@@ -34,12 +35,12 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
             connectionString = _container.GetConnectionString();
         }
 
+        _connectionString = connectionString;
         _options = new DbContextOptionsBuilder<TestDbContext>()
             .UseNpgsql(connectionString, o => o.UseParadeDb())
             .Options;
 
         await using var context = new TestDbContext(_options);
-        await context.Database.ExecuteSqlRawAsync("CREATE EXTENSION IF NOT EXISTS vector");
         // The schema identifier is generated from a GUID, never supplied by the caller.
         var createSchemaSql = $"CREATE SCHEMA \"{_schemaName}\"";
         await context.Database.ExecuteSqlRawAsync(createSchemaSql);
@@ -89,7 +90,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
               "CreatedAt",
               "Metadata",
               "WeightRange",
-              "Embedding" vector_cosine_ops
+              "Embedding" pdb.vector_cosine_ops
             );
             """
         );
@@ -114,6 +115,18 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
                 await _container.DisposeAsync();
             }
         }
+    }
+
+    // The data source connection string omits the password after the fixture connects.
+    public string GetIsolatedDatabaseConnectionString(string database)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(_connectionString)
+        {
+            Database = database,
+            SearchPath = null,
+            Pooling = false,
+        };
+        return builder.ConnectionString;
     }
 
     public TestDbContext CreateContext() => new(_options);

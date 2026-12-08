@@ -9,7 +9,7 @@ namespace ParadeDB.VectorData;
 
 /// <summary>Runs cosine similarity searches over an existing ParadeDB EF Core query.</summary>
 /// <remarks>
-/// Use a ParadeDB index with <c>vector_cosine_ops</c>. For index-backed filtering, include the
+/// Use a ParadeDB index with <c>pdb.vector_cosine_ops</c>. For index-backed filtering, include the
 /// filter columns in the index. Enumerate results within the owning context’s scope and finish
 /// enumeration before starting another operation on that context.
 /// </remarks>
