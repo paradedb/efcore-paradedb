@@ -2413,6 +2413,18 @@ public sealed class QueryTests : TestBase
         var items = await query.ToListAsync();
         items.ShouldHaveSingleItem().Description.ShouldBe("Classic leather sofa");
         (await ExplainAsync(context, query)).ShouldContain("Synonyms: shop_synonyms_idx");
+
+        var expansions = await context.Database
+            .SynonymExpansion("shop_synonyms_idx", "red sofa")
+            .OrderBy(result => result.Position)
+            .ToListAsync();
+        expansions.Count.ShouldBe(2);
+        expansions[0].Position.ShouldBe(0);
+        expansions[0].Token.ShouldBe("red");
+        expansions[0].Alternatives.ShouldHaveSingleItem().ShouldBe("red");
+        expansions[1].Position.ShouldBe(1);
+        expansions[1].Token.ShouldBe("sofa");
+        expansions[1].Alternatives.ShouldContain("couch");
     }
 
     [Test]
