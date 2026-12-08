@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Npgsql;
 using ParadeDB.EntityFrameworkCore.Extensions;
+using ParadeDB.EntityFrameworkCore.Tests.Persistence;
 using Shouldly;
 
 namespace ParadeDB.EntityFrameworkCore.Tests;
@@ -441,15 +443,59 @@ public sealed class IndexingTest : TestBase
     }
 
     [Test]
-    public Task ParadeDbIndex_NativeVectorTopK() => VerifyVectorTopK(pgvector: false);
+    public async Task ParadeDbIndex_NativeVectorTopK()
+    {
+        await using var context = DbFixture.CreateContext();
+        var name = $"native_vector_{Guid.NewGuid():N}";
+        var connectionString = new NpgsqlConnectionStringBuilder(
+            context.Database.GetConnectionString()
+        )
+        {
+            Database = name,
+            SearchPath = null,
+            Pooling = false,
+        };
+        await context.Database.OpenConnectionAsync();
+        await using var admin = context.Database.GetDbConnection().CreateCommand();
+        admin.CommandText = $"CREATE DATABASE {name} TEMPLATE template0";
+        await admin.ExecuteNonQueryAsync();
+
+        try
+        {
+            await using (var connection = new NpgsqlConnection(connectionString.ConnectionString))
+            {
+                await connection.OpenAsync();
+                await using var setup = connection.CreateCommand();
+                setup.CommandText = "CREATE EXTENSION pg_search";
+                await setup.ExecuteNonQueryAsync();
+                setup.CommandText = "SELECT 1 FROM pg_extension WHERE extname = 'vector'";
+                (await setup.ExecuteScalarAsync()).ShouldBeNull();
+            }
+
+            var options = new DbContextOptionsBuilder<TestDbContext>()
+                .UseNpgsql(connectionString.ConnectionString, o => o.UseParadeDb())
+                .Options;
+            await using var isolated = new TestDbContext(options);
+            await isolated.Database.OpenConnectionAsync();
+            await VerifyVectorTopK(isolated, pgvector: false);
+        }
+        finally
+        {
+            admin.CommandText = $"DROP DATABASE {name}";
+            await admin.ExecuteNonQueryAsync();
+        }
+    }
 
     [Test]
-    public Task ParadeDbIndex_PgVectorTopK() => VerifyVectorTopK(pgvector: true);
-
-    private async Task VerifyVectorTopK(bool pgvector)
+    public async Task ParadeDbIndex_PgVectorTopK()
     {
         await using var context = DbFixture.CreateContext();
         await context.Database.OpenConnectionAsync();
+        await VerifyVectorTopK(context, pgvector: true);
+    }
+
+    private async Task VerifyVectorTopK(TestDbContext context, bool pgvector)
+    {
         var type = pgvector ? "public.vector" : "pdb.vector";
         var createTable =
             $"CREATE TEMP TABLE indexing_items (id int PRIMARY KEY, description text, embedding_cosine {type}(64));";
@@ -460,11 +506,6 @@ public sealed class IndexingTest : TestBase
         await context.Database.ExecuteSqlRawAsync(indexSql);
 
         await using var command = context.Database.GetDbConnection().CreateCommand();
-        if (Environment.GetEnvironmentVariable("PARADEDB_NATIVE_ONLY") == "1")
-        {
-            command.CommandText = "SELECT 1 FROM pg_extension WHERE extname = 'vector'";
-            (await command.ExecuteScalarAsync()).ShouldBeNull();
-        }
 
         var nearest = new float[64];
         var other = new float[64];
