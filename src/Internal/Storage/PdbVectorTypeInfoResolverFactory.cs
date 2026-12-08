@@ -24,7 +24,7 @@ internal sealed class PdbVectorTypeInfoResolverFactory : PgTypeInfoResolverFacto
         private static TypeInfoMappingCollection AddMappings(TypeInfoMappingCollection mappings)
         {
             mappings.AddType<float[]>(
-                "vector",
+                "pdb.vector",
                 static (options, mapping, _) =>
                     mapping.CreateInfo(options, new PdbVectorConverter()),
                 isDefault: true

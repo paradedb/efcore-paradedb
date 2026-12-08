@@ -9,7 +9,7 @@ internal sealed class ParadeDbTypeMappingSourcePlugin : IRelationalTypeMappingSo
         if (
             !string.Equals(
                 mappingInfo.StoreTypeNameBase,
-                "vector",
+                "pdb.vector",
                 StringComparison.OrdinalIgnoreCase
             ) || (mappingInfo.ClrType is not null && mappingInfo.ClrType != typeof(float[]))
         )

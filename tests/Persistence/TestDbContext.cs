@@ -20,7 +20,7 @@ public sealed class TestDbContext : DbContext
         modelBuilder.Entity<MockItem>(entity =>
         {
             entity.HasKey(p => p.Id);
-            entity.Property(p => p.Embedding).HasColumnType("vector(8)");
+            entity.Property(p => p.Embedding).HasColumnType("pdb.vector(8)");
         });
 
         modelBuilder.Entity<ShopSynonym>().HasNoKey();

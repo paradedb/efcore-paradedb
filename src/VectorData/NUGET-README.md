@@ -17,8 +17,8 @@ for compatibility and the EF Core setup guide.
 
 ## Search
 
-Map a `float[]` property to a PostgreSQL `vector` column and include it in a
-ParadeDB index with `vector_cosine_ops`. Use a ParadeDB predicate such as
+Map a `float[]` property to a ParadeDB `pdb.vector` column and include it in a
+ParadeDB index with `pdb.vector_cosine_ops`. Use a ParadeDB predicate such as
 `EF.Functions.All` on the index key to enable index-backed ranking.
 
 ```csharp

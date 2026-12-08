@@ -8,7 +8,7 @@ namespace ParadeDB.EntityFrameworkCore.Internal.Storage;
 
 internal sealed class PdbVectorTypeMapping : RelationalTypeMapping
 {
-    public static readonly PdbVectorTypeMapping Default = new("vector");
+    public static readonly PdbVectorTypeMapping Default = new("pdb.vector");
 
     public PdbVectorTypeMapping(string storeType)
         : base(
@@ -33,7 +33,7 @@ internal sealed class PdbVectorTypeMapping : RelationalTypeMapping
         new PdbVectorTypeMapping(parameters);
 
     protected override void ConfigureParameter(DbParameter parameter) =>
-        ((NpgsqlParameter)parameter).DataTypeName = "vector";
+        ((NpgsqlParameter)parameter).DataTypeName = "pdb.vector";
 
     protected override string GenerateNonNullSqlLiteral(object value) =>
         $"'[{string.Join(",", ((float[])value).Select(v => v.ToString(CultureInfo.InvariantCulture)))}]'";

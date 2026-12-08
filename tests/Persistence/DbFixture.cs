@@ -23,7 +23,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
             _container = new PostgreSqlBuilder("postgres:18")
                 .WithImage(
                     Environment.GetEnvironmentVariable("PARADEDB_IMAGE")
-                        ?? $"paradedb/paradedb:{Environment.GetEnvironmentVariable("PARADEDB_VERSION") ?? "0.27.0"}-pg{Environment.GetEnvironmentVariable("PARADEDB_POSTGRES_VERSION") ?? "18"}"
+                        ?? $"paradedb/paradedb:{Environment.GetEnvironmentVariable("PARADEDB_VERSION") ?? "0.28.0"}-pg{Environment.GetEnvironmentVariable("PARADEDB_POSTGRES_VERSION") ?? "18"}"
                 )
                 .WithDatabase("pg_search_test")
                 .WithUsername("test")
@@ -39,7 +39,6 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
             .Options;
 
         await using var context = new TestDbContext(_options);
-        await context.Database.ExecuteSqlRawAsync("CREATE EXTENSION IF NOT EXISTS vector");
         // The schema identifier is generated from a GUID, never supplied by the caller.
         var createSchemaSql = $"CREATE SCHEMA \"{_schemaName}\"";
         await context.Database.ExecuteSqlRawAsync(createSchemaSql);
@@ -89,7 +88,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
               "CreatedAt",
               "Metadata",
               "WeightRange",
-              "Embedding" vector_cosine_ops
+              "Embedding" pdb.vector_cosine_ops
             );
             """
         );

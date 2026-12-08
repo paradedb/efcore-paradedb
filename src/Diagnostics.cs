@@ -196,7 +196,7 @@ public static class ParadeDbDiagnosticsExtensions
         {
             var values = queries.Select(query =>
             {
-                var placeholder = $"{{{parameters.Count}}}::vector";
+                var placeholder = $"{{{parameters.Count}}}::pdb.vector";
                 parameters.Add(
                     "["
                         + string.Join(
@@ -209,7 +209,7 @@ public static class ParadeDbDiagnosticsExtensions
                 );
                 return placeholder;
             });
-            queryArg = $", ARRAY[{string.Join(", ", values)}]::vector[]";
+            queryArg = $", ARRAY[{string.Join(", ", values)}]::pdb.vector[]";
         }
         return database.SqlQuery<VectorEstimatorInfo>(
             FormattableStringFactory.Create(
