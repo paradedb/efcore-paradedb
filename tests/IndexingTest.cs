@@ -402,6 +402,7 @@ public sealed class IndexingTest : TestBase
     private class VectorIndexOptionsContext(DbContextOptions options) : DbContext(options)
     {
         protected virtual bool Quantize => true;
+        protected virtual string VectorType => "pdb.vector(64)";
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -413,7 +414,7 @@ public sealed class IndexingTest : TestBase
                 entity
                     .Property(e => e.EmbeddingCosine)
                     .HasColumnName("embedding_cosine")
-                    .HasColumnType("pdb.vector(64)");
+                    .HasColumnType(VectorType);
 
                 var index = entity
                     .HasParadeDbIndex("indexing_items_idx", e => e.Id)
@@ -430,6 +431,55 @@ public sealed class IndexingTest : TestBase
                     index.HasVectorQuantization(0);
             });
         }
+    }
+
+    private sealed class PgVectorIndexOptionsContext(
+        DbContextOptions<PgVectorIndexOptionsContext> options
+    ) : VectorIndexOptionsContext(options)
+    {
+        protected override string VectorType => "vector(64)";
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ParadeDbIndex_VectorTopK(bool pgvector)
+    {
+        await using var context = DbFixture.CreateContext();
+        await context.Database.OpenConnectionAsync();
+        var type = pgvector ? "vector" : "pdb.vector";
+        var createTable =
+            $"CREATE TEMP TABLE indexing_items (id int PRIMARY KEY, description text, embedding_cosine {type}(64));";
+        await context.Database.ExecuteSqlRawAsync(createTable);
+        var indexSql = pgvector
+            ? GenerateCreateIndexSql<PgVectorIndexOptionsContext, IndexingItem>()
+            : GenerateCreateIndexSql<VectorIndexOptionsContext, IndexingItem>();
+        await context.Database.ExecuteSqlRawAsync(indexSql);
+
+        await using var command = context.Database.GetDbConnection().CreateCommand();
+        var nearest = new float[64];
+        var other = new float[64];
+        nearest[0] = 1;
+        other[1] = 1;
+        command.CommandText =
+            "INSERT INTO indexing_items VALUES (1, 'near', @nearest), (2, 'far', @other)";
+        command.Parameters.Add(new Npgsql.NpgsqlParameter("nearest", nearest) { DataTypeName = type });
+        command.Parameters.Add(new Npgsql.NpgsqlParameter("other", other) { DataTypeName = type });
+        await command.ExecuteNonQueryAsync();
+
+        const string query =
+            "SELECT id FROM indexing_items WHERE id @@@ pdb.all() ORDER BY embedding_cosine <=> @nearest LIMIT 1";
+        command.CommandText = "EXPLAIN (COSTS OFF) " + query;
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            var plan = new List<string>();
+            while (await reader.ReadAsync())
+                plan.Add(reader.GetString(0));
+            string.Join("\n", plan).ShouldContain("TopKScanExecState");
+        }
+
+        command.CommandText = query;
+        (await command.ExecuteScalarAsync()).ShouldBe(1);
     }
 
     private sealed class UnquantizedVectorIndexOptionsContext(

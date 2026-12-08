@@ -129,7 +129,10 @@ internal sealed class ParadeDbAnnotationProvider : NpgsqlAnnotationProvider
 
         if (opclass is not null)
         {
-            var storeType = kind == "property" ? entityType.FindProperty(field)!.GetColumnType(storeObject) : null;
+            var storeType =
+                kind == "property"
+                    ? entityType.FindProperty(field)!.GetColumnType(storeObject)
+                    : null;
             if (
                 opclass.StartsWith("pdb.", StringComparison.Ordinal)
                 && (storeType == "vector" || storeType?.StartsWith("vector(", StringComparison.Ordinal) == true)
