@@ -479,7 +479,7 @@ public sealed class IndexingTest : TestBase
         await command.ExecuteNonQueryAsync();
 
         const string query =
-            "SELECT id FROM indexing_items WHERE id @@@ pdb.all() ORDER BY embedding_cosine <=> @nearest LIMIT 1";
+            "SELECT id FROM indexing_items ORDER BY embedding_cosine <=> @nearest LIMIT 1";
         command.CommandText = "EXPLAIN (COSTS OFF) " + query;
         await using (var reader = await command.ExecuteReaderAsync())
         {

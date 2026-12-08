@@ -54,7 +54,7 @@ public sealed class VectorDataTests : TestBase
         context.ChangeTracker.Clear();
 
         IVectorSearchable<MockItem> adapter = new ParadeDbVectorSearch<MockItem>(
-            context.MockItems.Where(item => EF.Functions.All(item.Id)),
+            context.MockItems,
             nameof(MockItem.Embedding),
             item => new MockItem { Id = item.Id, Rating = item.Rating }
         );
@@ -79,7 +79,7 @@ public sealed class VectorDataTests : TestBase
         const string expectedSql = """
             SELECT m."Id", m."Rating", 1.0 - (m."Embedding" <=> @embedding)
             FROM "MockItems" AS m
-            WHERE (m."Id" @@@ pdb.all()) AND m."Id" >= @firstId AND m."Rating" = 5 AND m."Embedding" IS NOT NULL
+            WHERE m."Id" >= @firstId AND m."Rating" = 5 AND m."Embedding" IS NOT NULL
             ORDER BY m."Embedding" <=> @embedding
             LIMIT @p
             """;
