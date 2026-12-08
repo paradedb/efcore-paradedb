@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        postgres-version: ["15", "16", "17", "18"]
+        postgres-version: ["15", "16", "17", "18", "19"]
         runtime:
           - dotnet-version: "10.0.x"
             framework: "net10.0"
@@ -104,6 +104,24 @@ jobs:
             --results-directory TestResults/${{ matrix.runtime.framework }} \
             --coverlet \
             --coverlet-output-format cobertura
+
+      - name: Create native-only test database
+        if: matrix.postgres-version == '19'
+        env:
+          PARADEDB_CONTAINER: ${{ job.services.paradedb.id }}
+        run: |
+          docker exec -i "$PARADEDB_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE DATABASE native_vector_ci TEMPLATE template0;
+          \connect native_vector_ci
+          CREATE EXTENSION pg_search;
+          SQL
+
+      - name: Test native vector Top-K without pgvector
+        if: matrix.postgres-version == '19'
+        env:
+          PARADEDB_NATIVE_ONLY: "1"
+          PARADEDB_TEST_DSN: Host=localhost;Port=5432;Database=native_vector_ci;Username=postgres;Password=postgres
+        run: dotnet test --no-build --configuration Release --framework ${{ matrix.runtime.framework }} --treenode-filter '/*/*/*/ParadeDbIndex_NativeVectorTopK'
 
       - name: Upload to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7

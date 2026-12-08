@@ -441,9 +441,12 @@ public sealed class IndexingTest : TestBase
     }
 
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task ParadeDbIndex_VectorTopK(bool pgvector)
+    public Task ParadeDbIndex_NativeVectorTopK() => VerifyVectorTopK(pgvector: false);
+
+    [Test]
+    public Task ParadeDbIndex_PgVectorTopK() => VerifyVectorTopK(pgvector: true);
+
+    private async Task VerifyVectorTopK(bool pgvector)
     {
         await using var context = DbFixture.CreateContext();
         await context.Database.OpenConnectionAsync();
@@ -457,6 +460,12 @@ public sealed class IndexingTest : TestBase
         await context.Database.ExecuteSqlRawAsync(indexSql);
 
         await using var command = context.Database.GetDbConnection().CreateCommand();
+        if (Environment.GetEnvironmentVariable("PARADEDB_NATIVE_ONLY") == "1")
+        {
+            command.CommandText = "SELECT 1 FROM pg_extension WHERE extname = 'vector'";
+            (await command.ExecuteScalarAsync()).ShouldBeNull();
+        }
+
         var nearest = new float[64];
         var other = new float[64];
         nearest[0] = 1;
