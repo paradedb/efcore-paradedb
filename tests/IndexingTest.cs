@@ -447,14 +447,7 @@ public sealed class IndexingTest : TestBase
     {
         await using var context = DbFixture.CreateContext();
         var name = $"native_vector_{Guid.NewGuid():N}";
-        var connectionString = new NpgsqlConnectionStringBuilder(
-            context.Database.GetConnectionString()
-        )
-        {
-            Database = name,
-            SearchPath = null,
-            Pooling = false,
-        };
+        var connectionString = DbFixture.GetIsolatedDatabaseConnectionString(name);
         await context.Database.OpenConnectionAsync();
         await using var admin = context.Database.GetDbConnection().CreateCommand();
         admin.CommandText = $"CREATE DATABASE {name} TEMPLATE template0";
@@ -462,7 +455,7 @@ public sealed class IndexingTest : TestBase
 
         try
         {
-            await using (var connection = new NpgsqlConnection(connectionString.ConnectionString))
+            await using (var connection = new NpgsqlConnection(connectionString))
             {
                 await connection.OpenAsync();
                 await using var setup = connection.CreateCommand();
@@ -473,7 +466,7 @@ public sealed class IndexingTest : TestBase
             }
 
             var options = new DbContextOptionsBuilder<TestDbContext>()
-                .UseNpgsql(connectionString.ConnectionString, o => o.UseParadeDb())
+                .UseNpgsql(connectionString, o => o.UseParadeDb())
                 .Options;
             await using var isolated = new TestDbContext(options);
             await isolated.Database.OpenConnectionAsync();

@@ -12,6 +12,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
     private PostgreSqlContainer? _container;
     private readonly string _schemaName = $"paradedb_tests_{Guid.NewGuid():N}";
     private bool _schemaCreated;
+    private string _connectionString = null!;
 
     private DbContextOptions<TestDbContext> _options = null!;
 
@@ -34,6 +35,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
             connectionString = _container.GetConnectionString();
         }
 
+        _connectionString = connectionString;
         _options = new DbContextOptionsBuilder<TestDbContext>()
             .UseNpgsql(connectionString, o => o.UseParadeDb())
             .Options;
@@ -113,6 +115,18 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
                 await _container.DisposeAsync();
             }
         }
+    }
+
+    // The data source connection string omits the password after the fixture connects.
+    public string GetIsolatedDatabaseConnectionString(string database)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(_connectionString)
+        {
+            Database = database,
+            SearchPath = null,
+            Pooling = false,
+        };
+        return builder.ConnectionString;
     }
 
     public TestDbContext CreateContext() => new(_options);
