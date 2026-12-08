@@ -141,6 +141,7 @@ internal sealed class Translator : IMethodCallTranslator
             nameof(Pdb.Proximity) => _sqlExpressionFactory.ApplyDefaultTypeMapping(arguments[0]),
             nameof(Pdb.ProximityRegex) => BuildProximityFunction("prox_regex", arguments),
             nameof(Pdb.ProximityArray) => BuildProximityFunction("prox_array", arguments),
+            nameof(Pdb.ProximityNot) => BuildProximityFunction("prox_not", arguments),
             nameof(ParadeDbFunctionsExtensions.Tokenize) => BuildTokenizer(arguments, false),
             nameof(ParadeDbFunctionsExtensions.TokenizeAsArray) => BuildTokenizer(arguments, true),
             nameof(PdbProximityQueryExtensions.Within) => BuildProximityExpression(arguments),
