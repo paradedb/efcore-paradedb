@@ -2414,8 +2414,8 @@ public sealed class QueryTests : TestBase
         items.ShouldHaveSingleItem().Description.ShouldBe("Classic leather sofa");
         (await ExplainAsync(context, query)).ShouldContain("Synonyms: shop_synonyms_idx");
 
-        var expansions = await context.Database
-            .SynonymExpansion("shop_synonyms_idx", "red sofa")
+        var expansions = await context
+            .Database.SynonymExpansion("shop_synonyms_idx", "red sofa")
             .OrderBy(result => result.Position)
             .ToListAsync();
         expansions.Count.ShouldBe(2);
