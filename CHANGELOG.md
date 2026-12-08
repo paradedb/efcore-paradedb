@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
+### Added
+
+- Support native `pdb.vector` columns and keep support for existing pgvector columns.
+- Support proximity exclusion with `pdb.prox_not`.
+- Expose synonym expansion diagnostics to inspect tokens and their alternatives.
+
+### Changed
+
+- **Breaking:** Require ParadeDB / pg_search 0.28.0 or newer. The pgvector extension is optional for native vectors.
+
 ## [0.7.0] - 2026-11-21
 
 ### Added
@@ -99,6 +111,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - Support for the ParadeDB query language, index management, and diagnostics.
 
+[0.8.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.4.0...v0.5.0
