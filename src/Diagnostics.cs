@@ -37,6 +37,18 @@ public sealed class VerifyIndexResult
     public string Details { get; set; } = null!;
 }
 
+public sealed class SynonymExpansionResult
+{
+    [Column("position")]
+    public int Position { get; set; }
+
+    [Column("token")]
+    public string Token { get; set; } = null!;
+
+    [Column("alternatives")]
+    public string[] Alternatives { get; set; } = null!;
+}
+
 public sealed class IndexSegment
 {
     [Column("partition_name")]
@@ -336,6 +348,15 @@ public static class ParadeDbDiagnosticsExtensions
             FormattableStringFactory.Create(sql, parameters.ToArray())
         );
     }
+
+    public static IQueryable<SynonymExpansionResult> SynonymExpansion(
+        this DatabaseFacade database,
+        string index,
+        string input
+    ) =>
+        database.SqlQuery<SynonymExpansionResult>(
+            $"SELECT * FROM pdb.synonym_expansion({index}::regclass, {input})"
+        );
 
     public static IQueryable<IndexSegment> IndexSegments(
         this DatabaseFacade database,
