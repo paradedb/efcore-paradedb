@@ -48,6 +48,11 @@ public static class ParadeDbFunctionsExtensions
     public static bool Term<TProperty>(this DbFunctions _, TProperty property, string[] values) =>
         throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(Term)));
 
+    /// <summary>Matches any of the supplied exact tokens.</summary>
+    [DbFunction]
+    public static bool TermSet<TProperty>(this DbFunctions _, TProperty property, string[] values) =>
+        throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(TermSet)));
+
     [DbFunction]
     public static float Score<TProperty>(this DbFunctions _, TProperty property) =>
         throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(Score)));

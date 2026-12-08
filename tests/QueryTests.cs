@@ -1279,7 +1279,7 @@ public sealed class QueryTests : TestBase
         await using var context = DbFixture.CreateContext();
 
         var query = context.MockItems.Where(p =>
-            EF.Functions.Term(p.Description, new[] { "rich", "cream" })
+            EF.Functions.TermSet(p.Description, new[] { "rich", "cream" })
         );
 
         var sql = """

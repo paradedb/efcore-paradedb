@@ -55,7 +55,8 @@ internal sealed class Translator : IMethodCallTranslator
                 arguments,
                 PdbOperatorType.Phrase
             ),
-            nameof(ParadeDbFunctionsExtensions.Term) => BuildOperator(
+            nameof(ParadeDbFunctionsExtensions.Term)
+            or nameof(ParadeDbFunctionsExtensions.TermSet) => BuildOperator(
                 arguments,
                 PdbOperatorType.Term
             ),
