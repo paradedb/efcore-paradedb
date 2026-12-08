@@ -369,7 +369,7 @@ public sealed class IndexingTest : TestBase
                 entity
                     .Property(e => e.EmbeddingCosine)
                     .HasColumnName("embedding_cosine")
-                    .HasColumnType("pdb.vector(3)");
+                    .HasColumnType("vector(3)");
                 entity
                     .Property(e => e.EmbeddingIp)
                     .HasColumnName("embedding_ip")
@@ -393,7 +393,7 @@ public sealed class IndexingTest : TestBase
         // ParadeDB takes one vector field for each index, so this statement does not run.
         sql.ShouldBe(
             """
-            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_l2 pdb.vector_l2_ops, embedding_cosine pdb.vector_cosine_ops, (embedding_ip) pdb.vector_ip_ops);
+            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_l2 pdb.vector_l2_ops, embedding_cosine vector_cosine_ops, (embedding_ip) pdb.vector_ip_ops);
 
             """
         );

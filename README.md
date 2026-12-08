@@ -47,6 +47,8 @@ The official [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/)
 | PostgreSQL           | 15+       |
 | ParadeDB / pg_search | 0.28.0+   |
 
+Map an existing pgvector column with `HasColumnType("vector(n)")`. Use `HasColumnType("pdb.vector(n)")` for native ParadeDB vectors.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, running tests, linting, and the PR workflow.
