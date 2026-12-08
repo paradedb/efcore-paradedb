@@ -63,18 +63,6 @@ public static class Pdb
     public static PdbProximityQuery ProximityArray(params PdbProximityQuery[] operands) =>
         throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(ProximityArray)));
 
-    public static PdbProximityQuery ProximityNot(
-        PdbProximityQuery include,
-        PdbProximityQuery exclude
-    ) => throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(ProximityNot)));
-
-    public static PdbProximityQuery ProximityNot(
-        PdbProximityQuery include,
-        PdbProximityQuery exclude,
-        int? preDistance,
-        int? postDistance
-    ) => throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(ProximityNot)));
-
     /// <summary>
     /// Expands <paramref name="text" /> with the synonym rules in <paramref name="rules" />, for
     /// <c>MatchAny</c>, <c>MatchAll</c>, <c>Phrase</c> or <c>Parse</c>. Write the values of a

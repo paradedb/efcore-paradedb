@@ -646,22 +646,6 @@ public sealed class QueryTests : TestBase
     }
 
     [Test]
-    public async Task Proximity_Exclusion()
-    {
-        await using var context = DbFixture.CreateContext();
-
-        var query = context.MockItems.Where(p =>
-            EF.Functions.Proximity(
-                p.Description,
-                Pdb.ProximityNot(Pdb.Proximity("shoes"), Pdb.Proximity("running"), 0, null)
-            )
-        );
-
-        query.ToQueryString().ShouldContain("pdb.prox_not(");
-        await query.ToListAsync();
-    }
-
-    [Test]
     public async Task Proximity_Ordered()
     {
         await using var context = DbFixture.CreateContext();
