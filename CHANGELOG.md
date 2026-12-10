@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Require ParadeDB / pg_search 0.28.1 or newer.
+- `VectorInfo`, `VectorConfig` and `VectorEstimatorInfo` call the `pdb` functions in place of the `paradedb` ones, which ParadeDB has deprecated.
+
 ## [0.8.0] - 2026-12-08
 
 ### Added

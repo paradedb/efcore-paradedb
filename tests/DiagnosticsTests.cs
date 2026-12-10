@@ -148,7 +148,7 @@ public sealed class DiagnosticsTests
                 $"""
                 -- @p='search_idx'
                 -- @p='embedding'
-                SELECT * FROM paradedb.{function}(@p::regclass, @p::text)
+                SELECT * FROM pdb.{function}(@p::regclass, @p::text)
                 """
             );
         }
@@ -164,7 +164,7 @@ public sealed class DiagnosticsTests
             -- @p='search_idx'
             -- @p='embedding'
             -- @p='[0.1,0.2]'
-            SELECT * FROM paradedb.vector_estimator_info(@p::regclass, @p::text, ARRAY[@p::pdb.vector]::pdb.vector[])
+            SELECT * FROM pdb.vector_estimator_info(@p::regclass, @p::text, ARRAY[@p::pdb.vector]::pdb.vector[])
             """
         );
     }
