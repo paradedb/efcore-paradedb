@@ -24,7 +24,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
             _container = new PostgreSqlBuilder("postgres:18")
                 .WithImage(
                     Environment.GetEnvironmentVariable("PARADEDB_IMAGE")
-                        ?? $"paradedb/paradedb:{Environment.GetEnvironmentVariable("PARADEDB_VERSION") ?? "0.28.0"}-pg{Environment.GetEnvironmentVariable("PARADEDB_POSTGRES_VERSION") ?? "18"}"
+                        ?? $"paradedb/paradedb:{Environment.GetEnvironmentVariable("PARADEDB_VERSION") ?? "0.28.1"}-pg{Environment.GetEnvironmentVariable("PARADEDB_POSTGRES_VERSION") ?? "18"}"
                 )
                 .WithDatabase("pg_search_test")
                 .WithUsername("test")
@@ -55,7 +55,7 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
 
         await using var isolatedContext = new TestDbContext(_options);
         await isolatedContext.Database.ExecuteSqlAsync(
-            $"CALL paradedb.create_paradedb_test_table(schema_name => {_schemaName}, table_name => 'mock_items')"
+            $"CALL pdb.create_paradedb_test_table(schema_name => {_schemaName}, table_name => 'mock_items')"
         );
 
         await isolatedContext.Database.ExecuteSqlRawAsync(
