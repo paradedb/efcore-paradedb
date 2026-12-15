@@ -16,6 +16,8 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
 
     private DbContextOptions<TestDbContext> _options = null!;
 
+    public string SchemaName => _schemaName;
+
     public async Task InitializeAsync()
     {
         var connectionString = Environment.GetEnvironmentVariable("PARADEDB_TEST_DSN");

@@ -25,7 +25,7 @@ public sealed class VerifyAllIndexesOptions
     public string? IndexPattern { get; set; }
 }
 
-public sealed class VerifyIndexResult
+public class VerifyIndexResult
 {
     [Column("check_name")]
     public string CheckName { get; set; } = null!;
@@ -35,6 +35,15 @@ public sealed class VerifyIndexResult
 
     [Column("details")]
     public string Details { get; set; } = null!;
+}
+
+public sealed class VerifyAllIndexesResult : VerifyIndexResult
+{
+    [Column("schemaname")]
+    public string SchemaName { get; set; } = null!;
+
+    [Column("indexname")]
+    public string IndexName { get; set; } = null!;
 }
 
 public sealed class SynonymExpansionResult
@@ -81,8 +90,8 @@ public sealed class IndexInfo
     [Column("indexname")]
     public string IndexName { get; set; } = null!;
 
-    [Column("indexrelid")]
-    public long IndexRelId { get; set; }
+    [Column("indexrelid", TypeName = "oid")]
+    public uint IndexRelId { get; set; }
 
     [Column("num_segments")]
     public long NumSegments { get; set; }
@@ -279,7 +288,7 @@ public static class ParadeDbDiagnosticsExtensions
         return string.Join(", ", args);
     }
 
-    public static IQueryable<VerifyIndexResult> VerifyAllIndexes(
+    public static IQueryable<VerifyAllIndexesResult> VerifyAllIndexes(
         this DatabaseFacade database,
         VerifyAllIndexesOptions? options = null
     )
@@ -296,7 +305,7 @@ public static class ParadeDbDiagnosticsExtensions
         );
         var sql = $"SELECT * FROM pdb.verify_all_indexes({args})";
 
-        return database.SqlQuery<VerifyIndexResult>(
+        return database.SqlQuery<VerifyAllIndexesResult>(
             FormattableStringFactory.Create(sql, parameters.ToArray())
         );
     }

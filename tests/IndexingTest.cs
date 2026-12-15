@@ -471,6 +471,14 @@ public sealed class IndexingTest : TestBase
             await using var isolated = new TestDbContext(options);
             await isolated.Database.OpenConnectionAsync();
             await VerifyVectorTopK(isolated, pgvector: false);
+
+            // pdb.indexes() scans the entire database, including other sessions' temporary indexes.
+            var index = await isolated.Database.Indexes().SingleAsync();
+            index.IndexName.ShouldBe("indexing_items_idx");
+            index.IndexRelId.ShouldBeGreaterThan(0u);
+            index.TotalDocs.ShouldBe(2);
+            var segments = await isolated.Database.IndexSegments(index.IndexName).ToListAsync();
+            segments.Sum(row => row.NumDocs).ShouldBe(index.TotalDocs);
         }
         finally
         {
