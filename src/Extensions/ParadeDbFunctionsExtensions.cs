@@ -260,21 +260,22 @@ public static class ParadeDbFunctionsExtensions
         throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(RangeTerm)));
 
     [DbFunction]
-    public static double L2Distance<TProperty>(
+    public static double? L2Distance<TProperty>(
         this DbFunctions _,
         TProperty property,
         float[] queryVector
     ) => throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(L2Distance)));
 
     [DbFunction]
-    public static double CosineDistance<TProperty>(
+    public static double? CosineDistance<TProperty>(
         this DbFunctions _,
         TProperty property,
         float[] queryVector
     ) => throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(CosineDistance)));
 
+    /// <summary>Returns the negative inner product. Sort ascending for the largest inner products first.</summary>
     [DbFunction]
-    public static double InnerProduct<TProperty>(
+    public static double? InnerProduct<TProperty>(
         this DbFunctions _,
         TProperty property,
         float[] queryVector

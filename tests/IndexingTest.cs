@@ -419,8 +419,8 @@ public sealed class IndexingTest : TestBase
                     .HasColumnType(VectorType);
 
                 var index = entity
-                    .HasParadeDbIndex("indexing_items_idx", e => e.Id)
-                    .HasField(e => e.Description)
+                    .HasParadeDbIndex("indexing_items_idx", e => e.Description)
+                    .HasField(e => e.Id)
                     .HasField(e => e.EmbeddingCosine, VectorMetric.Cosine)
                     .HasTrainingSampleRatio(0.05)
                     .HasTargetLeafSize(64)
@@ -499,7 +499,7 @@ public sealed class IndexingTest : TestBase
     {
         var type = pgvector ? "public.vector" : "pdb.vector";
         var createTable =
-            $"CREATE TEMP TABLE indexing_items (id int PRIMARY KEY, description text, embedding_cosine {type}(64));";
+            $"CREATE TEMP TABLE indexing_items (id int, description text, embedding_cosine {type}(64));";
         await context.Database.ExecuteSqlRawAsync(createTable);
         var indexSql = pgvector
             ? GenerateCreateIndexSql<PgVectorIndexOptionsContext, IndexingItem>()
@@ -561,7 +561,7 @@ public sealed class IndexingTest : TestBase
 
         sql.ShouldBe(
             """
-            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_cosine pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.05, target_leaf_size = 64, partition_by = 'embedding_cosine', target_segment_count = 8, quantization = '[1,4]');
+            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (description, id, embedding_cosine pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.05, target_leaf_size = 64, partition_by = 'embedding_cosine', target_segment_count = 8, quantization = '[1,4]');
 
             """
         );

@@ -10,12 +10,12 @@ public static class ParadeDbIndexBuilderExtensions
     public static ParadeDbIndexBuilder<TEntity> HasParadeDbIndex<TEntity>(
         this EntityTypeBuilder<TEntity> entityTypeBuilder,
         string name,
-        Expression<Func<TEntity, object?>> keyExpression
+        Expression<Func<TEntity, object?>> firstField
     )
         where TEntity : class
     {
-        var fieldProperty = GetPropertyName(keyExpression);
-        var indexBuilder = entityTypeBuilder.HasIndex(keyExpression).HasDatabaseName(name);
+        var fieldProperty = GetPropertyName(firstField);
+        var indexBuilder = entityTypeBuilder.HasIndex(firstField).HasDatabaseName(name);
 
         indexBuilder.HasAnnotation(
             ParadeDbAnnotationNames.IndexFieldProperties,

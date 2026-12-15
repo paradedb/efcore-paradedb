@@ -99,7 +99,7 @@ public sealed class ParadeDbVectorSearch<TRecord>(
             EF.Functions.CosineDistance(
                 EF.Property<float[]?>(record, _embeddingProperty),
                 embedding
-            );
+            )!.Value;
         // Exclude rows with no cosine distance, including when PostgreSQL scans the table.
         var ranked = query
             .Where(record => EF.Property<float[]?>(record, _embeddingProperty) != null)
