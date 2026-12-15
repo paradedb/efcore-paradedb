@@ -1047,142 +1047,34 @@ public sealed class QueryTests : TestBase
     }
 
     [Test]
-    public async Task Snippet_WithInlineMaxNumChars()
-    {
-        await using var context = DbFixture.CreateContext();
-        var options = new SnippetOptions { MaxNumChars = 50 };
-
-        var query = context
-            .MockItems.Where(p => EF.Functions.Term(p.Description, "rich"))
-            .Select(p => EF.Functions.Snippet(p.Description, options));
-
-        var sql = """
-            SELECT pdb.snippet(m."Description", max_num_chars => 50)
-            FROM "MockItems" AS m
-            WHERE m."Description" === 'rich'
-            """;
-
-        AssertSql(query, sql);
-        await query.ToListAsync();
-    }
-
-    [Test]
-    public async Task Snippet_WithVariableMaxNumChars()
-    {
-        await using var context = DbFixture.CreateContext();
-
-        int maxNumChars = 50;
-        var options = new SnippetOptions { MaxNumChars = maxNumChars };
-
-        var query = context
-            .MockItems.Where(p => EF.Functions.Term(p.Description, "rich"))
-            .Select(p => EF.Functions.Snippet(p.Description, options));
-
-        var sql = """
-            SELECT pdb.snippet(m."Description", max_num_chars => 50)
-            FROM "MockItems" AS m
-            WHERE m."Description" === 'rich'
-            """;
-
-        AssertSql(query, sql);
-        await query.ToListAsync();
-    }
-
-    [Test]
-    public async Task Snippet_WithInlineTags()
-    {
-        await using var context = DbFixture.CreateContext();
-        var options = new SnippetOptions { StartTag = "<a>", EndTag = "</a>" };
-
-        var query = context
-            .MockItems.Where(p => EF.Functions.Term(p.Description, "rich"))
-            .Select(p => EF.Functions.Snippet(p.Description, options));
-
-        var sql = """
-            SELECT pdb.snippet(m."Description", start_tag => '<a>', end_tag => '</a>')
-            FROM "MockItems" AS m
-            WHERE m."Description" === 'rich'
-            """;
-
-        AssertSql(query, sql);
-        await query.ToListAsync();
-    }
-
-    [Test]
-    public async Task Snippet_WithVariableTags()
-    {
-        await using var context = DbFixture.CreateContext();
-
-        string startTag = "<a>";
-        string endTag = "</a>";
-        var options = new SnippetOptions { StartTag = startTag, EndTag = endTag };
-
-        var query = context
-            .MockItems.Where(p => EF.Functions.Term(p.Description, "rich"))
-            .Select(p => EF.Functions.Snippet(p.Description, options));
-
-        var sql = """
-            SELECT pdb.snippet(m."Description", start_tag => '<a>', end_tag => '</a>')
-            FROM "MockItems" AS m
-            WHERE m."Description" === 'rich'
-            """;
-
-        AssertSql(query, sql);
-        await query.ToListAsync();
-    }
-
-    [Test]
-    public async Task Snippet_WithInlineTagsAndMaxNumChars()
+    [Arguments(null, null, 50, "max_num_chars => 50")]
+    [Arguments("<a>", "</a>", null, "start_tag => '<a>', end_tag => '</a>'")]
+    [Arguments("<a>", "</a>", 50, "start_tag => '<a>', end_tag => '</a>', max_num_chars => 50")]
+    [Arguments(null, "</mark>", null, "end_tag => '</mark>'")]
+    public async Task Snippet_WithOptions(string? start, string? end, int? max, string expected)
     {
         await using var context = DbFixture.CreateContext();
         var options = new SnippetOptions
         {
-            StartTag = "<a>",
-            EndTag = "</a>",
-            MaxNumChars = 50,
+            StartTag = start,
+            EndTag = end,
+            MaxNumChars = max,
         };
-
         var query = context
-            .MockItems.Where(p => EF.Functions.Term(p.Description, "rich"))
+            .MockItems.Where(p => EF.Functions.Term(p.Description, "shoes"))
             .Select(p => EF.Functions.Snippet(p.Description, options));
 
-        var sql = """
-            SELECT pdb.snippet(m."Description", start_tag => '<a>', end_tag => '</a>', max_num_chars => 50)
+        AssertSql(
+            query,
+            $"""
+            SELECT pdb.snippet(m."Description", {expected})
             FROM "MockItems" AS m
-            WHERE m."Description" === 'rich'
-            """;
-
-        AssertSql(query, sql);
-        await query.ToListAsync();
-    }
-
-    [Test]
-    public async Task Snippet_WithVariableTagsAndMaxNumChars()
-    {
-        await using var context = DbFixture.CreateContext();
-
-        string startTag = "<a>";
-        string endTag = "</a>";
-        int maxNumChars = 50;
-        var options = new SnippetOptions
-        {
-            StartTag = startTag,
-            EndTag = endTag,
-            MaxNumChars = maxNumChars,
-        };
-
-        var query = context
-            .MockItems.Where(p => EF.Functions.Term(p.Description, "rich"))
-            .Select(p => EF.Functions.Snippet(p.Description, options));
-
-        var sql = """
-            SELECT pdb.snippet(m."Description", start_tag => '<a>', end_tag => '</a>', max_num_chars => 50)
-            FROM "MockItems" AS m
-            WHERE m."Description" === 'rich'
-            """;
-
-        AssertSql(query, sql);
-        await query.ToListAsync();
+            WHERE m."Description" === 'shoes'
+            """
+        );
+        var snippets = await query.ToListAsync();
+        snippets.ShouldNotBeEmpty();
+        snippets.ShouldContain(s => s != null && s.Contains(end ?? "</b>"));
     }
 
     [Test]

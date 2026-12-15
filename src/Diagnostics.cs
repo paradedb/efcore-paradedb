@@ -159,6 +159,12 @@ public sealed class VectorInfo
     [Column("vector_empty_clusters")]
     public decimal? VectorEmptyClusters { get; set; }
 
+    [Column("vector_router")]
+    public string? VectorRouter { get; set; }
+
+    [Column("vector_router_levels")]
+    public int[]? VectorRouterLevels { get; set; }
+
     [Column("vector_total_rows")]
     public decimal? VectorTotalRows { get; set; }
 
@@ -238,7 +244,17 @@ public static class ParadeDbDiagnosticsExtensions
     )
     {
         List<object> parameters = [index];
-        var args = RenderVerifyIndexOptions(options, parameters);
+        var args = RenderOptions(
+            parameters,
+            ("heapallindexed", options?.HeapAllIndexed),
+            ("sample_rate", options?.SampleRate),
+            ("report_progress", options?.ReportProgress),
+            ("on_error_stop", options?.OnErrorStop),
+            ("verbose", options?.Verbose),
+            ("segment_ids", options?.SegmentIds)
+        );
+        if (args.Length > 0)
+            args = ", " + args;
 
         var sql = $"SELECT * FROM pdb.verify_index({{0}}{args})";
 
@@ -247,54 +263,20 @@ public static class ParadeDbDiagnosticsExtensions
         );
     }
 
-    private static string RenderVerifyIndexOptions(
-        VerifyIndexOptions? options,
-        List<object> parameters
+    private static string RenderOptions(
+        List<object> parameters,
+        params (string Name, object? Value)[] options
     )
     {
-        if (options is null)
-        {
-            return "";
-        }
-
         List<string> args = [];
-        if (options.HeapAllIndexed is not null)
+        foreach (var (name, value) in options)
         {
-            args.Add($"heapallindexed => {{{parameters.Count}}}");
-            parameters.Add(options.HeapAllIndexed);
+            if (value is null)
+                continue;
+            args.Add($"{name} => {{{parameters.Count}}}");
+            parameters.Add(value);
         }
-
-        if (options.SampleRate is not null)
-        {
-            args.Add($"sample_rate => {{{parameters.Count}}}");
-            parameters.Add(options.SampleRate);
-        }
-
-        if (options.ReportProgress is not null)
-        {
-            args.Add($"report_progress => {{{parameters.Count}}}");
-            parameters.Add(options.ReportProgress);
-        }
-
-        if (options.OnErrorStop is not null)
-        {
-            args.Add($"on_error_stop => {{{parameters.Count}}}");
-            parameters.Add(options.OnErrorStop);
-        }
-
-        if (options.Verbose is not null)
-        {
-            args.Add($"verbose => {{{parameters.Count}}}");
-            parameters.Add(options.Verbose);
-        }
-
-        if (options.SegmentIds is not null)
-        {
-            args.Add($"segment_ids => {{{parameters.Count}}}");
-            parameters.Add(options.SegmentIds);
-        }
-
-        return args.Count == 0 ? "" : $", {string.Join(", ", args)}";
+        return string.Join(", ", args);
     }
 
     public static IQueryable<VerifyIndexResult> VerifyAllIndexes(
@@ -302,47 +284,17 @@ public static class ParadeDbDiagnosticsExtensions
         VerifyAllIndexesOptions? options = null
     )
     {
-        options ??= new VerifyAllIndexesOptions();
         List<object> parameters = [];
-        List<string> args = [];
-
-        if (options.SchemaPattern is not null)
-        {
-            args.Add($"schema_pattern => {{{parameters.Count}}}");
-            parameters.Add(options.SchemaPattern);
-        }
-
-        if (options.IndexPattern is not null)
-        {
-            args.Add($"index_pattern => {{{parameters.Count}}}");
-            parameters.Add(options.IndexPattern);
-        }
-
-        if (options.HeapAllIndexed is not null)
-        {
-            args.Add($"heapallindexed => {{{parameters.Count}}}");
-            parameters.Add(options.HeapAllIndexed);
-        }
-
-        if (options.SampleRate is not null)
-        {
-            args.Add($"sample_rate => {{{parameters.Count}}}");
-            parameters.Add(options.SampleRate);
-        }
-
-        if (options.ReportProgress is not null)
-        {
-            args.Add($"report_progress => {{{parameters.Count}}}");
-            parameters.Add(options.ReportProgress);
-        }
-
-        if (options.OnErrorStop is not null)
-        {
-            args.Add($"on_error_stop => {{{parameters.Count}}}");
-            parameters.Add(options.OnErrorStop);
-        }
-
-        var sql = $"SELECT * FROM pdb.verify_all_indexes({string.Join(", ", args)})";
+        var args = RenderOptions(
+            parameters,
+            ("schema_pattern", options?.SchemaPattern),
+            ("index_pattern", options?.IndexPattern),
+            ("heapallindexed", options?.HeapAllIndexed),
+            ("sample_rate", options?.SampleRate),
+            ("report_progress", options?.ReportProgress),
+            ("on_error_stop", options?.OnErrorStop)
+        );
+        var sql = $"SELECT * FROM pdb.verify_all_indexes({args})";
 
         return database.SqlQuery<VerifyIndexResult>(
             FormattableStringFactory.Create(sql, parameters.ToArray())

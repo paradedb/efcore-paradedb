@@ -379,36 +379,46 @@ internal sealed class Translator : IMethodCallTranslator
             arguments.Count == 3
                 ? (SnippetOptions?)((SqlConstantExpression)arguments[2]).Value
                 : null;
-        List<SqlExpression> args = [arguments[1]];
-        List<string?> argNames = [null];
-
-        Add(options?.StartTag, "start_tag");
-        Add(options?.EndTag, "end_tag");
-        Add(options?.MaxNumChars, "max_num_chars");
-
-        return PgFunctionExpression.CreateWithNamedArguments(
-            name: "pdb.snippet",
-            arguments: args,
-            argumentNames: argNames,
-            nullable: true,
-            argumentsPropagateNullability: new bool[args.Count],
-            builtIn: false,
-            type: typeof(string),
-            typeMapping: null
+        return SnippetFunction(
+            "pdb.snippet",
+            arguments[1],
+            typeof(string),
+            null,
+            ("start_tag", options?.StartTag),
+            ("end_tag", options?.EndTag),
+            ("max_num_chars", options?.MaxNumChars)
         );
+    }
 
-        void Add(object? value, string name)
+    private PgFunctionExpression SnippetFunction(
+        string name,
+        SqlExpression column,
+        Type type,
+        RelationalTypeMapping? mapping,
+        params (string Name, object? Value)[] options
+    )
+    {
+        List<SqlExpression> args = [column];
+        List<string?> names = [null];
+        foreach (var (key, value) in options)
         {
             if (value is null)
-            {
-                return;
-            }
-
+                continue;
             args.Add(
                 _sqlExpressionFactory.ApplyDefaultTypeMapping(_sqlExpressionFactory.Constant(value))
             );
-            argNames.Add(name);
+            names.Add(key);
         }
+        return PgFunctionExpression.CreateWithNamedArguments(
+            name: name,
+            arguments: args,
+            argumentNames: names,
+            nullable: true,
+            argumentsPropagateNullability: new bool[args.Count],
+            builtIn: false,
+            type: type,
+            typeMapping: mapping
+        );
     }
 
     private static void ValidatePagination(int? limit, int? offset)
@@ -426,32 +436,13 @@ internal sealed class Translator : IMethodCallTranslator
                 ? (SnippetPositionsOptions?)((SqlConstantExpression)arguments[2]).Value
                 : null;
         ValidatePagination(options?.Limit, options?.Offset);
-        List<SqlExpression> args = [arguments[1]];
-        List<string?> names = [null];
-        foreach (
-            var (name, value) in new[]
-            {
-                ("\"limit\"", options?.Limit),
-                ("\"offset\"", options?.Offset),
-            }
-        )
-        {
-            if (value is null)
-                continue;
-            args.Add(
-                _sqlExpressionFactory.ApplyDefaultTypeMapping(_sqlExpressionFactory.Constant(value))
-            );
-            names.Add(name);
-        }
-        return PgFunctionExpression.CreateWithNamedArguments(
-            name: "pdb.snippet_positions",
-            arguments: args,
-            argumentNames: names,
-            nullable: true,
-            argumentsPropagateNullability: new bool[args.Count],
-            builtIn: false,
-            type: typeof(int[,]),
-            typeMapping: null
+        return SnippetFunction(
+            "pdb.snippet_positions",
+            arguments[1],
+            typeof(int[,]),
+            null,
+            ("\"limit\"", options?.Limit),
+            ("\"offset\"", options?.Offset)
         );
     }
 
@@ -461,39 +452,18 @@ internal sealed class Translator : IMethodCallTranslator
             arguments.Count == 3
                 ? (SnippetsOptions?)((SqlConstantExpression)arguments[2]).Value
                 : null;
-        List<SqlExpression> args = [arguments[1]];
-        List<string?> argNames = [null];
-
-        Add(options?.StartTag, "start_tag");
-        Add(options?.EndTag, "end_tag");
-        Add(options?.MaxNumChars, "max_num_chars");
-        Add(options?.Limit, "\"limit\"");
-        Add(options?.Offset, "\"offset\"");
-        Add(options?.SortBy, "sort_by");
-
-        return PgFunctionExpression.CreateWithNamedArguments(
-            name: "pdb.snippets",
-            arguments: args,
-            argumentNames: argNames,
-            nullable: true,
-            argumentsPropagateNullability: new bool[args.Count],
-            builtIn: false,
-            type: typeof(string[]),
-            typeMapping: PdbTypeMappings.TextArray
+        return SnippetFunction(
+            "pdb.snippets",
+            arguments[1],
+            typeof(string[]),
+            PdbTypeMappings.TextArray,
+            ("start_tag", options?.StartTag),
+            ("end_tag", options?.EndTag),
+            ("max_num_chars", options?.MaxNumChars),
+            ("\"limit\"", options?.Limit),
+            ("\"offset\"", options?.Offset),
+            ("sort_by", options?.SortBy)
         );
-
-        void Add(object? value, string name)
-        {
-            if (value is null)
-            {
-                return;
-            }
-
-            args.Add(
-                _sqlExpressionFactory.ApplyDefaultTypeMapping(_sqlExpressionFactory.Constant(value))
-            );
-            argNames.Add(name);
-        }
     }
 
     private PdbProximityExpression BuildProximityExpression(IReadOnlyList<SqlExpression> arguments)
