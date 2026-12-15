@@ -135,10 +135,18 @@ public sealed class DiagnosticsTests : TestBase
         checks.ShouldNotBeEmpty();
         checks.ShouldAllBe(row => row.Passed);
         var matches = await context
-            .Database.VerifyAllIndexes(new VerifyAllIndexesOptions { IndexPattern = "search_idx" })
+            .Database.VerifyAllIndexes(
+                new VerifyAllIndexesOptions
+                {
+                    SchemaPattern = DbFixture.SchemaName,
+                    IndexPattern = "search_idx",
+                }
+            )
             .ToListAsync();
         matches.ShouldNotBeEmpty();
-        matches.ShouldAllBe(row => row.Passed);
+        matches.ShouldAllBe(row =>
+            row.Passed && row.IndexName == "search_idx" && row.SchemaName == DbFixture.SchemaName
+        );
     }
 
     [Test]
@@ -167,6 +175,12 @@ public sealed class DiagnosticsTests : TestBase
         var info = (
             await context.Database.VectorInfo("estimator_idx", "embedding").ToListAsync()
         ).First();
+        var config = await context
+            .Database.VectorConfig("estimator_idx", "embedding")
+            .SingleAsync();
+        config.Quantized.ShouldBeTrue();
+        info.VectorField.ShouldBe("embedding");
+        info.Quantized.ShouldBe(config.Quantized);
         info.VectorRouter.ShouldNotBeNullOrEmpty();
         (info.VectorRouterLevels is { Length: > 0 }).ShouldBeTrue();
     }

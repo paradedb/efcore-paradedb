@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- `VerifyAllIndexes()` now returns `IQueryable<VerifyAllIndexesResult>` with `SchemaName` and `IndexName` alongside the existing check fields.
+- `IndexInfo.IndexRelId` now uses `uint` to read PostgreSQL `oid` values with Npgsql.
+
 ## [0.8.0] - 2026-12-08
 
 ### Added
