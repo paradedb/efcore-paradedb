@@ -142,10 +142,6 @@ class DatabaseStartupTests(unittest.TestCase):
             result.stdout,
         )
 
-    @unittest.skipIf(
-        "set -euo pipefail\n\nPARADEDB_VERSION" in SCRIPT.read_text(),
-        "Drizzle invokes the script directly",
-    )
     def test_sourcing_restores_shell_options(self):
         result, _ = self.run_script(sourced=True)
         self.assertEqual(result.returncode, 0, result.stderr)

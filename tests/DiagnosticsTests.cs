@@ -6,7 +6,7 @@ using Shouldly;
 
 namespace ParadeDB.EntityFrameworkCore.Tests;
 
-public sealed class DiagnosticsTests
+public sealed class DiagnosticsTests : TestBase
 {
     private static readonly DbContextOptions<TestDbContext> Options =
         new DbContextOptionsBuilder<TestDbContext>()
@@ -125,6 +125,64 @@ public sealed class DiagnosticsTests
             """
         );
         AssertSql(context.Database.Indexes(), "SELECT * FROM pdb.indexes()");
+    }
+
+    [Test]
+    public async Task VerifyLiveIndex()
+    {
+        await using var context = DbFixture.CreateContext();
+        var checks = await context.Database.VerifyIndex("search_idx").ToListAsync();
+        checks.ShouldNotBeEmpty();
+        checks.ShouldAllBe(row => row.Passed);
+        var matches = await context
+            .Database.VerifyAllIndexes(
+                new VerifyAllIndexesOptions
+                {
+                    SchemaPattern = DbFixture.SchemaName,
+                    IndexPattern = "search_idx",
+                }
+            )
+            .ToListAsync();
+        matches.ShouldNotBeEmpty();
+        matches.ShouldAllBe(row =>
+            row.Passed && row.IndexName == "search_idx" && row.SchemaName == DbFixture.SchemaName
+        );
+    }
+
+    [Test]
+    public async Task EstimateQuantizedIndex()
+    {
+        await using var context = DbFixture.CreateContext();
+        await context.Database.OpenConnectionAsync();
+        await context.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TEMP TABLE estimator_items (id integer PRIMARY KEY, embedding pdb.vector(64));
+            INSERT INTO estimator_items
+            SELECT i, (SELECT json_agg(sin(i * n))::text FROM generate_series(1,64) AS n)::pdb.vector
+            FROM generate_series(1,1500) AS i;
+            CREATE INDEX estimator_idx ON estimator_items USING paradedb (id, embedding pdb.vector_l2_ops)
+            WITH (quantization='[1]');
+            """
+        );
+        var samples = new[] { Enumerable.Repeat(1f, 64).ToArray() };
+        var estimates = await context
+            .Database.VectorEstimatorInfo("estimator_idx", "embedding", samples)
+            .ToListAsync();
+        var estimate = estimates.First();
+        estimate.QuerySource.ShouldBe("provided");
+        estimate.QueryCount.ShouldBe(1);
+        estimate.SampleRows.ShouldBeGreaterThan(0);
+        var info = (
+            await context.Database.VectorInfo("estimator_idx", "embedding").ToListAsync()
+        ).First();
+        var config = await context
+            .Database.VectorConfig("estimator_idx", "embedding")
+            .SingleAsync();
+        config.Quantized.ShouldBeTrue();
+        info.VectorField.ShouldBe("embedding");
+        info.Quantized.ShouldBe(config.Quantized);
+        info.VectorRouter.ShouldNotBeNullOrEmpty();
+        (info.VectorRouterLevels is { Length: > 0 }).ShouldBeTrue();
     }
 
     [Test]
