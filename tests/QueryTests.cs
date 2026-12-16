@@ -1083,18 +1083,19 @@ public sealed class QueryTests : TestBase
         await using var context = DbFixture.CreateContext();
 
         var query = context
-            .MockItems.Where(p => EF.Functions.MatchAny(p.Description, Pdb.Fuzzy("your", 2)))
+            .MockItems.Where(p => EF.Functions.MatchAny(p.Category, "electronics"))
             .Select(p => new { p.Id, Description = EF.Functions.Snippet(p.Description) });
 
         var sql = """
             SELECT m."Id", pdb.snippet(m."Description") AS "Description"
             FROM "MockItems" AS m
-            WHERE m."Description" ||| 'your'::pdb.fuzzy(2)
+            WHERE m."Category" ||| 'electronics'
             """;
 
         AssertSql(query, sql);
         var results = await query.ToListAsync();
 
+        results.ShouldNotBeEmpty();
         results.ShouldAllBe(r => r.Description == null);
     }
 
