@@ -198,7 +198,7 @@ public static class ParadeDbDiagnosticsExtensions
         string field
     ) =>
         database.SqlQuery<VectorInfo>(
-            $"SELECT * FROM paradedb.vector_info({index}::regclass, {field}::text)"
+            $"SELECT * FROM pdb.vector_info({index}::regclass, {field}::text)"
         );
 
     public static IQueryable<VectorConfig> VectorConfig(
@@ -207,7 +207,7 @@ public static class ParadeDbDiagnosticsExtensions
         string field
     ) =>
         database.SqlQuery<VectorConfig>(
-            $"SELECT * FROM paradedb.vector_config({index}::regclass, {field}::text)"
+            $"SELECT * FROM pdb.vector_config({index}::regclass, {field}::text)"
         );
 
     public static IQueryable<VectorEstimatorInfo> VectorEstimatorInfo(
@@ -240,7 +240,7 @@ public static class ParadeDbDiagnosticsExtensions
         }
         return database.SqlQuery<VectorEstimatorInfo>(
             FormattableStringFactory.Create(
-                $"SELECT * FROM paradedb.vector_estimator_info({{0}}::regclass, {{1}}::text{queryArg})",
+                $"SELECT * FROM pdb.vector_estimator_info({{0}}::regclass, {{1}}::text{queryArg})",
                 parameters.ToArray()
             )
         );

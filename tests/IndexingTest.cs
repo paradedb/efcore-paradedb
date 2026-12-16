@@ -424,7 +424,7 @@ public sealed class IndexingTest : TestBase
                     .HasField(e => e.EmbeddingCosine, VectorMetric.Cosine)
                     .HasTrainingSampleRatio(0.05)
                     .HasTargetLeafSize(64)
-                    .HasPartitionBy("id")
+                    .HasPartitionBy("embedding_cosine")
                     .HasTargetSegmentCount(8);
 
                 if (Quantize)
@@ -561,7 +561,7 @@ public sealed class IndexingTest : TestBase
 
         sql.ShouldBe(
             """
-            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_cosine pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.05, target_leaf_size = 64, partition_by = 'id', target_segment_count = 8, quantization = '[1,4]');
+            CREATE INDEX indexing_items_idx ON indexing_items USING paradedb (id, description, embedding_cosine pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.05, target_leaf_size = 64, partition_by = 'embedding_cosine', target_segment_count = 8, quantization = '[1,4]');
 
             """
         );

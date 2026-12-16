@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Changed
 
+- **Breaking:** Require ParadeDB / pg_search 0.28.1 or newer.
+- `VectorInfo`, `VectorConfig` and `VectorEstimatorInfo` call the `pdb` functions in place of the `paradedb` ones, which ParadeDB has deprecated.
 - `VerifyAllIndexes()` now returns `IQueryable<VerifyAllIndexesResult>` with `SchemaName` and `IndexName` alongside the existing check fields.
 - `IndexInfo.IndexRelId` now uses `uint` to read PostgreSQL `oid` values with Npgsql.
 
