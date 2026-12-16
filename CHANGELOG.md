@@ -4,12 +4,18 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
 ### Changed
 
 - **Breaking:** Require ParadeDB / pg_search 0.28.1 or newer.
 - `VectorInfo`, `VectorConfig` and `VectorEstimatorInfo` call the `pdb` functions in place of the `paradedb` ones, which ParadeDB has deprecated.
 - `VerifyAllIndexes()` now returns `IQueryable<VerifyAllIndexesResult>` with `SchemaName` and `IndexName` alongside the existing check fields.
 - `IndexInfo.IndexRelId` now uses `uint` to read PostgreSQL `oid` values with Npgsql.
+
+### Fixed
+
+- Return `double?` from `L2Distance`, `CosineDistance` and `InnerProduct` so projections can represent SQL NULL.
 
 ## [0.8.0] - 2026-12-08
 
@@ -121,6 +127,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - Support for the ParadeDB query language, index management, and diagnostics.
 
+[0.9.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/paradedb/efcore-paradedb/compare/v0.5.0...v0.6.0
