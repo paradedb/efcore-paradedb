@@ -2002,6 +2002,24 @@ public sealed class QueryTests : TestBase
         items.Count.ShouldBe(2);
         items[0].Embedding.ShouldBe(embedding);
         items[1].Embedding.ShouldBeNull();
+
+        var distances = await context
+            .MockItems.Where(m => m.Id > maxId)
+            .OrderBy(m => m.Id)
+            .Select(m => new
+            {
+                L2 = EF.Functions.L2Distance(m.Embedding, embedding),
+                Cosine = EF.Functions.CosineDistance(m.Embedding, embedding),
+                Inner = EF.Functions.InnerProduct(m.Embedding, embedding),
+            })
+            .ToListAsync();
+
+        distances[0].L2.ShouldBe(0);
+        distances[0].Cosine.ShouldBe(0);
+        distances[0].Inner.ShouldBe(-2.25);
+        distances[1].L2.ShouldBeNull();
+        distances[1].Cosine.ShouldBeNull();
+        distances[1].Inner.ShouldBeNull();
     }
 
     [Test]
