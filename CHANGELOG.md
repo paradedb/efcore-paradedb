@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-21
+
+### Fixed
+
+- Keep distinct filters when projecting multiple `AggFilter` or `AggFilterOver` calls with the same aggregation.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added

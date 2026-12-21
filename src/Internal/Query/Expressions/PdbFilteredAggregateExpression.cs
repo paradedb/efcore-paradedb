@@ -19,6 +19,13 @@ internal sealed class PdbFilteredAggregateExpression(
 {
     public SqlExpression Filter { get; } = filter;
 
+    public override bool Equals(object? obj) =>
+        obj is PdbFilteredAggregateExpression other
+        && base.Equals(other)
+        && Equals(Filter, other.Filter);
+
+    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Filter);
+
     protected override Expression VisitChildren(ExpressionVisitor visitor)
     {
         var function = (SqlFunctionExpression)base.VisitChildren(visitor);
