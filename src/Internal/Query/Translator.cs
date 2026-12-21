@@ -99,6 +99,16 @@ internal sealed class Translator : IMethodCallTranslator
                 arguments[1],
                 IsExpansion(arguments[2]) ? BuildParseExpansion(arguments) : BuildParse(arguments)
             ),
+            nameof(ParadeDbFunctionsExtensions.TermSet) => BuildQueryBuilderFunction(
+                arguments[1],
+                _sqlExpressionFactory.Function(
+                    name: "pdb.term_set",
+                    nullable: false,
+                    arguments: [arguments[2]],
+                    argumentsPropagateNullability: [false],
+                    returnType: typeof(bool)
+                )
+            ),
             nameof(ParadeDbFunctionsExtensions.Regex) => BuildQueryBuilderFunction(
                 arguments[1],
                 _sqlExpressionFactory.Function(

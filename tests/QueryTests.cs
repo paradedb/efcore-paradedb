@@ -21,6 +21,24 @@ public sealed class QueryTests : TestBase
         );
 
     [Test]
+    public async Task NumericTermSet()
+    {
+        await using var context = DbFixture.CreateContext();
+        int[] ratings = [2, 4];
+        var actual = await context
+            .MockItems.Where(item => EF.Functions.TermSet(item.Rating, ratings))
+            .Select(item => item.Id)
+            .OrderBy(id => id)
+            .ToListAsync();
+        var expected = await context
+            .MockItems.Where(item => ratings.Contains(item.Rating))
+            .Select(item => item.Id)
+            .OrderBy(id => id)
+            .ToListAsync();
+        actual.ShouldBe(expected);
+    }
+
+    [Test]
     public async Task MatchAll()
     {
         await using var context = DbFixture.CreateContext();

@@ -90,7 +90,8 @@ public sealed class DbFixture : IAsyncInitializer, IAsyncDisposable
               "Rating",
               "InStock",
               "CreatedAt",
-              "Metadata",
+              ("Metadata"::pdb.unicode_words('columnar=true')),
+              (lower("Description")::pdb.literal('alias=literal_description')),
               "WeightRange",
               "Embedding" pdb.vector_cosine_ops
             );
