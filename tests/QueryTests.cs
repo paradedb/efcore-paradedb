@@ -2357,7 +2357,7 @@ public sealed class QueryTests : TestBase
 
         var items = await query.ToListAsync();
         items.ShouldHaveSingleItem().Description.ShouldBe("Classic leather sofa");
-        (await ExplainAsync(context, query)).ShouldContain("Synonyms: shop_synonyms_idx");
+        (await query.ExplainAsync()).ShouldContain("Synonyms: shop_synonyms_idx");
 
         var expansions = await context
             .Database.SynonymExpansion("shop_synonyms_idx", "red sofa")
@@ -2413,21 +2413,24 @@ public sealed class QueryTests : TestBase
 
         var items = await query.ToListAsync();
         items.ShouldHaveSingleItem().Description.ShouldBe("Classic leather sofa");
-        (await ExplainAsync(context, query)).ShouldContain("Synonyms: synonyms_shop_idx");
+        (await query.ExplainAsync()).ShouldContain("Synonyms: synonyms_shop_idx");
     }
 
-    private static async Task<string> ExplainAsync(TestDbContext context, IQueryable query)
+    [Test]
+    public async Task ExplainParameterizedQuery()
     {
-        await context.Database.OpenConnectionAsync();
-        await using var command = context.Database.GetDbConnection().CreateCommand();
-        command.CommandText = $"EXPLAIN (COSTS OFF) {query.ToQueryString()}";
-        await using var reader = await command.ExecuteReaderAsync();
-        var plan = new List<string>();
-        while (await reader.ReadAsync())
-        {
-            plan.Add(reader.GetString(0));
-        }
+        await using var context = DbFixture.CreateContext();
+        var connection = context.Database.GetDbConnection();
+        var state = connection.State;
+        var term = "shoes";
+        var query = context.MockItems.Where(item => EF.Functions.MatchAny(item.Description, term));
+        var plan = await query.ExplainAsync();
+        plan.ShouldContain("ParadeDB");
+        plan.ShouldNotContain("cost=");
+        connection.State.ShouldBe(state);
 
-        return string.Join('\n', plan);
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        (await query.ExplainAsync()).ShouldContain("ParadeDB");
+        await transaction.RollbackAsync();
     }
 }
