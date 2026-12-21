@@ -17,6 +17,11 @@ internal sealed class PdbOverExpression(SqlFunctionExpression function)
     public SqlExpression? Filter { get; } =
         function is PdbFilteredAggregateExpression filtered ? filtered.Filter : null;
 
+    public override bool Equals(object? obj) =>
+        obj is PdbOverExpression other && base.Equals(other) && Equals(Filter, other.Filter);
+
+    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Filter);
+
     protected override Expression VisitChildren(ExpressionVisitor visitor)
     {
         var function = (SqlFunctionExpression)base.VisitChildren(visitor);

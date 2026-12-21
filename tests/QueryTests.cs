@@ -1611,6 +1611,49 @@ public sealed class QueryTests : TestBase
     }
 
     [Test]
+    public async Task Aggregate_DistinctFilters()
+    {
+        await using var context = DbFixture.CreateContext();
+
+        var rows = await context
+            .MockItems.Select(p => new
+            {
+                Electronics = EF.Functions.AggFilter(
+                    new { filter = "*" },
+                    EF.Functions.Term(p.Category, "electronics")
+                ),
+                Footwear = EF.Functions.AggFilter(
+                    new { filter = "*" },
+                    EF.Functions.Term(p.Category, "footwear")
+                ),
+            })
+            .ToListAsync();
+
+        var row = rows.Single();
+        row.Electronics!.Value.GetProperty("value").GetDouble().ShouldBe(5);
+        row.Footwear!.Value.GetProperty("value").GetDouble().ShouldBe(6);
+    }
+
+    [Test]
+    public void Aggregate_DistinctFiltersOver()
+    {
+        using var context = DbFixture.CreateContext();
+
+        var query = context.MockItems.Select(p => new
+        {
+            High = EF.Functions.AggFilterOver(new { filter = "*" }, p.Rating >= 4),
+            Low = EF.Functions.AggFilterOver(new { filter = "*" }, p.Rating < 4),
+        });
+
+        var sql = """
+            SELECT pdb.agg('{"filter":"*"}', TRUE) FILTER (WHERE m."Rating" >= 4) OVER () AS "High", pdb.agg('{"filter":"*"}', TRUE) FILTER (WHERE m."Rating" < 4) OVER () AS "Low"
+            FROM "MockItems" AS m
+            """;
+
+        AssertSql(query, sql);
+    }
+
+    [Test]
     public void Aggregate_ValueCountFilterOver()
     {
         using var context = DbFixture.CreateContext();
