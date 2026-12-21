@@ -42,6 +42,9 @@ public sealed class IndexingTest : TestBase
             "CREATE TEMP TABLE direct_items (item_id integer PRIMARY KEY, body text, embedding pdb.vector(3))"
         );
         await using var transaction = await context.Database.BeginTransactionAsync();
+        await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO direct_items (item_id, body) VALUES (1, 'running shoes'), (2, 'hat')"
+        );
         await context.Database.CreateParadeDbIndexAsync<IndexingItem>(
             "direct_idx",
             e => e.Id,
@@ -62,6 +65,12 @@ public sealed class IndexingTest : TestBase
         definition.ShouldContain("pdb.simple");
         definition.ShouldContain("embedding pdb.vector_cosine_ops");
         definition.ShouldContain("WHERE");
+        var match = await context
+            .Set<IndexingItem>()
+            .Where(item => item.Id > 0 && EF.Functions.MatchAny(item.Description, "shoes"))
+            .Select(item => item.Id)
+            .SingleAsync();
+        match.ShouldBe(1);
         context.Model.FindEntityType(typeof(IndexingItem))!.GetIndexes().ShouldBeEmpty();
         await transaction.RollbackAsync();
         var exists = await context
