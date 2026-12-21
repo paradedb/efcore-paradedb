@@ -319,6 +319,14 @@ public static class ParadeDbDiagnosticsExtensions
             $"SELECT * FROM pdb.synonym_expansion({index}::regclass, {input})"
         );
 
+    public static IQueryable<DateTime?> IndexCreatedAt(
+        this DatabaseFacade database,
+        string index
+    ) =>
+        database.SqlQuery<DateTime?>(
+            $"SELECT pdb.index_created_at({index}::regclass) AS \"Value\""
+        );
+
     public static IQueryable<IndexSegment> IndexSegments(
         this DatabaseFacade database,
         string index

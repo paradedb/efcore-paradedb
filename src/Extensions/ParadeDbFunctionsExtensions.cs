@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -47,6 +48,11 @@ public static class ParadeDbFunctionsExtensions
     [DbFunction]
     public static bool Term<TProperty>(this DbFunctions _, TProperty property, string[] values) =>
         throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(Term)));
+
+    [DbFunction]
+    public static bool TermSet<T>(this DbFunctions _, T property, T[] values)
+        where T : struct, INumber<T> =>
+        throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(TermSet)));
 
     [DbFunction]
     public static float Score<TProperty>(this DbFunctions _, TProperty property) =>

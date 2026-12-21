@@ -128,6 +128,15 @@ public sealed class DiagnosticsTests : TestBase
     }
 
     [Test]
+    public async Task IndexCreatedAt()
+    {
+        await using var context = DbFixture.CreateContext();
+        var created = await context.Database.IndexCreatedAt("search_idx").SingleAsync();
+        created.ShouldNotBeNull();
+        created.Value.Kind.ShouldBe(DateTimeKind.Utc);
+    }
+
+    [Test]
     public async Task VerifyLiveIndex()
     {
         await using var context = DbFixture.CreateContext();
