@@ -47,6 +47,22 @@ The official [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/)
 | PostgreSQL           | 15+       |
 | ParadeDB / pg_search | 0.28.1+   |
 
+## Creating an index without migrations
+
+With `UseParadeDb()` configured, create an index on an existing mapped table using the same fields and options as `HasParadeDbIndex`.
+
+```csharp
+using ParadeDB.EntityFrameworkCore.Extensions;
+
+await dbContext.Database.CreateParadeDbIndexAsync<MockItem>(
+    "search_idx",
+    item => item.Id,
+    index => index.HasField(item => item.Description)
+);
+```
+
+This creates the index immediately and leaves migration history unchanged.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, running tests, linting, and the PR workflow.

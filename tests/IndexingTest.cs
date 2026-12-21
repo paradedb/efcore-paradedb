@@ -13,6 +13,65 @@ namespace ParadeDB.EntityFrameworkCore.Tests;
 
 public sealed class IndexingTest : TestBase
 {
+    private sealed class ExistingTableContext(DbContextOptions<ExistingTableContext> options)
+        : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            var entity = modelBuilder.Entity<IndexingItem>();
+            entity.ToTable("direct_items", "pg_temp", t => t.ExcludeFromMigrations());
+            entity.Property(e => e.Id).HasColumnName("item_id");
+            entity.Property(e => e.Description).HasColumnName("body");
+            entity
+                .Property(e => e.EmbeddingCosine)
+                .HasColumnName("embedding")
+                .HasColumnType("pdb.vector(3)");
+        }
+    }
+
+    [Test]
+    public async Task CreateIndexOnExistingTable()
+    {
+        await using var connection = DbFixture.CreateContext();
+        var options = new DbContextOptionsBuilder<ExistingTableContext>()
+            .UseNpgsql(connection.Database.GetDbConnection(), o => o.UseParadeDb())
+            .Options;
+        await using var context = new ExistingTableContext(options);
+        await context.Database.OpenConnectionAsync();
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TEMP TABLE direct_items (item_id integer PRIMARY KEY, body text, embedding pdb.vector(3))"
+        );
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        await context.Database.CreateParadeDbIndexAsync<IndexingItem>(
+            "direct_idx",
+            e => e.Id,
+            index =>
+                index
+                    .HasField(e => e.Description, Tokenizer.Simple())
+                    .HasField(e => e.EmbeddingCosine, VectorMetric.Cosine)
+                    .HasFilter("item_id > 0")
+        );
+
+        var definition = await context
+            .Database.SqlQuery<string>(
+                $"""SELECT pg_get_indexdef('pg_temp.direct_idx'::regclass) AS "Value" """
+            )
+            .SingleAsync();
+        definition.ShouldContain("USING paradedb (item_id");
+        definition.ShouldContain("body");
+        definition.ShouldContain("pdb.simple");
+        definition.ShouldContain("embedding pdb.vector_cosine_ops");
+        definition.ShouldContain("WHERE");
+        context.Model.FindEntityType(typeof(IndexingItem))!.GetIndexes().ShouldBeEmpty();
+        await transaction.RollbackAsync();
+        var exists = await context
+            .Database.SqlQuery<bool>(
+                $"""SELECT to_regclass('pg_temp.direct_idx') IS NOT NULL AS "Value" """
+            )
+            .SingleAsync();
+        exists.ShouldBeFalse();
+    }
+
     private sealed class RegularIndexContext(DbContextOptions<RegularIndexContext> options)
         : DbContext(options)
     {

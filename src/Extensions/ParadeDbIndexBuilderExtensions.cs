@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ParadeDB.EntityFrameworkCore.Internal.Metadata;
 
@@ -60,6 +61,8 @@ public sealed class ParadeDbIndexBuilder<TEntity>
     {
         _indexBuilder = indexBuilder;
     }
+
+    internal IReadOnlyIndex Metadata => _indexBuilder.Metadata;
 
     public ParadeDbIndexBuilder<TEntity> HasField<TProperty>(
         Expression<Func<TEntity, TProperty>> propertyExpression

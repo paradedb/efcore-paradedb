@@ -34,6 +34,17 @@ internal sealed class ParadeDbAnnotationProvider : NpgsqlAnnotationProvider
             yield break;
         }
 
+        var table = StoreObjectIdentifier.Table(index.Table.Name, index.Table.Schema);
+        foreach (var annotation in ForIndex(mappedIndex, mappedIndex.DeclaringEntityType, table))
+            yield return annotation;
+    }
+
+    internal IEnumerable<IAnnotation> ForIndex(
+        IReadOnlyIndex mappedIndex,
+        IReadOnlyEntityType entityType,
+        StoreObjectIdentifier storeObject
+    )
+    {
         var fieldProperties = (string[])
             mappedIndex.FindAnnotation(ParadeDbAnnotationNames.IndexFieldProperties)!.Value!;
         var fieldKinds = (string[])
@@ -57,15 +68,13 @@ internal sealed class ParadeDbAnnotationProvider : NpgsqlAnnotationProvider
             );
         }
 
-        var storeObject = StoreObjectIdentifier.Table(index.Table.Name, index.Table.Schema);
-
         yield return new Annotation(
             ParadeDbAnnotationNames.IndexFields,
             fieldProperties
                 .Select(
                     (field, i) =>
                         RenderField(
-                            mappedIndex.DeclaringEntityType,
+                            entityType,
                             field,
                             fieldKinds[i],
                             storeObject,
@@ -121,7 +130,10 @@ internal sealed class ParadeDbAnnotationProvider : NpgsqlAnnotationProvider
         var sql = kind switch
         {
             "property" => _sqlGenerationHelper.DelimitIdentifier(
-                entityType.FindProperty(field)!.GetColumnName(storeObject)!
+                entityType.FindProperty(field)?.GetColumnName(storeObject)
+                    ?? throw new InvalidOperationException(
+                        $"Property '{field}' is not mapped to table '{storeObject.Name}'."
+                    )
             ),
             "sql" => field,
             _ => throw new InvalidOperationException($"Unknown field kind '{kind}'"),
