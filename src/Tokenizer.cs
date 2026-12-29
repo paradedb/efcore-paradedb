@@ -82,6 +82,13 @@ public sealed class Tokenizer
 
     private static string Quote(string value) => value.Replace("'", "''");
 
+    public static Tokenizer JsonDynamic(string firstRule, params string[] rules) =>
+        new(
+            "json_dynamic",
+            [$"'{Quote(firstRule)}'", .. rules.Select(rule => $"'{Quote(rule)}'")],
+            null
+        );
+
     public static Tokenizer Unicode(Dictionary<string, object>? options = null) =>
         new("unicode_words", [], options);
 

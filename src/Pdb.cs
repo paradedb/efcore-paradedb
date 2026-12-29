@@ -8,6 +8,9 @@ namespace ParadeDB.EntityFrameworkCore;
 [ExcludeFromCodeCoverage]
 public static class Pdb
 {
+    public static bool DisMax(bool predicate, [NotParameterized] float tieBreaker = 0) =>
+        throw new InvalidOperationException(CoreStrings.FunctionOnClient(nameof(DisMax)));
+
     public static Boost Boost(float factor) => new(factor);
 
     public static T Boost<T>(T value, [NotParameterized] float factor) =>

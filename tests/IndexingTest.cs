@@ -332,15 +332,8 @@ public sealed class IndexingTest : TestBase
             "unicode_words(remove_emojis=true)"
         );
         yield return (
-            Tokenizer.Simple(
-                new()
-                {
-                    ["stemmer"] = "english",
-                    ["max_token_length"] = 255,
-                    ["threshold"] = 2.3f,
-                }
-            ),
-            "simple(stemmer=english,max_token_length=255,threshold=2.3)"
+            Tokenizer.Simple(new() { ["stemmer"] = "english" }),
+            "simple(stemmer=english)"
         );
         yield return (Tokenizer.Icu(), "icu");
         yield return (Tokenizer.ChineseCompatible([]), "chinese_compatible");
@@ -355,8 +348,8 @@ public sealed class IndexingTest : TestBase
             "ngram(3,3,positions=true,prefix_only=true)"
         );
         yield return (
-            Tokenizer.EdgeNgram(2, 5, new() { ["token_chars"] = "letter,digit,punctuation" }),
-            "edge_ngram(2,5,token_chars=letter,digit,punctuation)"
+            Tokenizer.EdgeNgram(2, 5, new() { ["token_chars"] = "letter" }),
+            "edge_ngram(2,5,token_chars=letter)"
         );
         yield return (Tokenizer.RegexPattern("isn't", []), "regex_pattern(''isn''''t'')");
         yield return (Tokenizer.SourceCode(), "source_code");

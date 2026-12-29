@@ -435,6 +435,30 @@ public sealed class QueryTests : TestBase
     }
 
     [Test]
+    public async Task DisMax()
+    {
+        await using var context = DbFixture.CreateContext();
+        var query = context.MockItems.Where(p =>
+            Pdb.DisMax(
+                EF.Functions.MatchAny(p.Description, "shoes")
+                    || EF.Functions.MatchAny(p.Category, "footwear"),
+                0.2f
+            )
+        );
+        query.ToQueryString().ShouldContain(" AS pdb.dismax(0.2)");
+        await query.ToListAsync();
+    }
+
+    [Test]
+    public void JsonDynamic()
+    {
+        Tokenizer
+            .JsonDynamic("match_key(it's)=literal", "fallback_tokenizer=simple")
+            .ToString()
+            .ShouldBe("pdb.json_dynamic('match_key(it''s)=literal','fallback_tokenizer=simple')");
+    }
+
+    [Test]
     public async Task MatchAny()
     {
         await using var context = DbFixture.CreateContext();
