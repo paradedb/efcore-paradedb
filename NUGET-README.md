@@ -9,9 +9,7 @@ The official [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/)
 | .NET                 | 10.0+     |
 | EF Core              | 10.0+     |
 | PostgreSQL           | 15+       |
-| ParadeDB / pg_search | 0.28.1+   |
-
-Disjunction max (`pdb.dismax`) and dynamic JSON indexing (`pdb.json_dynamic`) require ParadeDB 0.28.5 or later.
+| ParadeDB / pg_search | 0.28.5+   |
 
 ## Contributing
 
