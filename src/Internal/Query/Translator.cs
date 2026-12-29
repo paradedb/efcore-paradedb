@@ -33,6 +33,7 @@ internal sealed class Translator : IMethodCallTranslator
     {
         return method.Name switch
         {
+            nameof(Pdb.DisMax) when method.DeclaringType == typeof(Pdb) => BuildDisMax(arguments),
             nameof(Pdb.Boost) or nameof(Pdb.Const) or nameof(Pdb.Fuzzy) or nameof(Pdb.Slop) =>
                 BuildModifier(arguments, method.Name),
             nameof(Pdb.ExpandRule) => _sqlExpressionFactory.Function(
@@ -327,6 +328,23 @@ internal sealed class Translator : IMethodCallTranslator
             binaryOperator,
             typeof(double),
             PdbTypeMappings.Double
+        );
+    }
+
+    private static SqlExpression BuildDisMax(IReadOnlyList<SqlExpression> arguments)
+    {
+        if (
+            arguments[1] is not SqlConstantExpression { Value: float tie }
+            || !(tie >= 0 && tie <= 1)
+        )
+            throw new ArgumentException("Expected a constant tie breaker between 0 and 1.");
+
+        var type = FormattableString.Invariant($"pdb.dismax({tie})");
+        return new SqlUnaryExpression(
+            ExpressionType.Convert,
+            arguments[0],
+            typeof(bool),
+            new BoolTypeMapping(type)
         );
     }
 
